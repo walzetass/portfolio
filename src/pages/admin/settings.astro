@@ -83,7 +83,13 @@ const settings = (await getAdminSiteSettings()) ?? {
       </div>
     )}
 
-    <form method="POST" class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 max-w-3xl">
+    <form
+      method="POST"
+      class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 max-w-3xl"
+      data-confirm-title="Simpan Pengaturan Situs"
+      data-confirm="Terapkan perubahan pengaturan situs dan navigasi publik?"
+      data-confirm-ok="Ya, Simpan"
+    >
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
           <label for="site_name" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">

@@ -69,7 +69,13 @@ const certificates = await getAdminCertificates();
       </div>
     )}
 
-    <form method="POST" class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+    <form
+      method="POST"
+      class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4"
+      data-confirm-title="Tambah Sertifikat"
+      data-confirm="Tambahkan sertifikat ini ke daftar portofolio?"
+      data-confirm-ok="Ya, Tambahkan"
+    >
       <input type="hidden" name="_action" value="create" />
       <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
         Tambah Sertifikat
@@ -138,7 +144,13 @@ const certificates = await getAdminCertificates();
               </p>
             )}
           </div>
-          <form method="POST" onsubmit="return confirm('Hapus sertifikat ini?');">
+          <form
+            method="POST"
+            data-confirm-title="Hapus Sertifikat"
+            data-confirm={`Yakin ingin menghapus sertifikat "${cert.title}"?`}
+            data-confirm-ok="Ya, Hapus"
+            data-confirm-variant="danger"
+          >
             <input type="hidden" name="_action" value="delete" />
             <input type="hidden" name="id" value={cert.id} />
             <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">

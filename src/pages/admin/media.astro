@@ -82,7 +82,13 @@ const assets = await getAdminMediaAssets();
               >
                 Salin URL
               </button>
-              <form method="POST" onsubmit="return confirm('Hapus file ini?');">
+              <form
+                method="POST"
+                data-confirm-title="Hapus File Media"
+                data-confirm={`Yakin ingin menghapus file "${asset.filename}" secara permanen dari Storage?`}
+                data-confirm-ok="Ya, Hapus"
+                data-confirm-variant="danger"
+              >
                 <input type="hidden" name="_action" value="delete" />
                 <input type="hidden" name="id" value={asset.id} />
                 <input type="hidden" name="bucket_id" value={asset.bucket_id} />

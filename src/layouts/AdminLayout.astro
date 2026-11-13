@@ -100,10 +100,17 @@ const isActive = (href: string, exact?: boolean) =>
           <div class="truncate px-1 font-mono text-[11px] text-muted-foreground">
             {userEmail}
           </div>
-          <form method="POST" action="/api/admin/logout">
+          <form
+            method="POST"
+            action="/api/admin/logout"
+            data-confirm-title="Keluar dari Admin CMS"
+            data-confirm="Apakah Anda yakin ingin mengakhiri sesi admin saat ini?"
+            data-confirm-ok="Ya, Keluar"
+            data-confirm-variant="danger"
+          >
             <button
               type="submit"
-              class="w-full rounded-md border border-border px-3 py-2 text-left font-mono text-xs font-medium text-foreground transition-colors hover:border-red-500/40 hover:text-red-600 dark:hover:text-red-400"
+              class="w-full rounded-md border border-border px-3 py-2 text-left font-mono text-xs font-medium text-foreground transition-colors hover:border-red-500/40 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
             >
               {t.logout}
             </button>
@@ -118,6 +125,61 @@ const isActive = (href: string, exact?: boolean) =>
       </div>
     </main>
 
+    <div
+      id="admin-confirm-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-modal-title"
+      aria-describedby="confirm-modal-desc"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs transition-opacity duration-200"
+    >
+      <div
+        id="admin-confirm-card"
+        class="w-full max-w-md scale-95 border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl transition-all duration-200 opacity-0"
+      >
+        <div class="flex items-start gap-4">
+          <div
+            id="confirm-modal-icon"
+            class="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--border)] bg-[var(--bg)]"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 9v4"></path>
+              <path d="M12 17h.01"></path>
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+              Konfirmasi Aksi
+            </p>
+            <h2 id="confirm-modal-title" class="mt-1 text-lg font-bold tracking-tight text-[var(--text-primary)]">
+              Konfirmasi
+            </h2>
+            <p id="confirm-modal-desc" class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              Apakah Anda yakin ingin melanjutkan aksi ini?
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 flex items-center justify-end gap-3 border-t border-[var(--border)] pt-4">
+          <button
+            id="confirm-modal-cancel"
+            type="button"
+            class="border border-[var(--border)] bg-[var(--bg)] px-4 py-2 font-mono text-xs font-medium uppercase tracking-wider text-[var(--text-primary)] transition hover:border-[var(--text-primary)] cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            id="confirm-modal-ok"
+            type="button"
+            class="px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition hover:opacity-90 cursor-pointer"
+          >
+            Ya, Lanjutkan
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script is:inline>
       var btn = document.getElementById("admin-theme-btn");
       if (btn) {
@@ -126,6 +188,92 @@ const isActive = (href: string, exact?: boolean) =>
           localStorage.setItem("theme", isDark ? "dark" : "light");
         });
       }
+
+      (function () {
+        var modal = document.getElementById("admin-confirm-modal");
+        var card = document.getElementById("admin-confirm-card");
+        var titleEl = document.getElementById("confirm-modal-title");
+        var descEl = document.getElementById("confirm-modal-desc");
+        var iconEl = document.getElementById("confirm-modal-icon");
+        var cancelBtn = document.getElementById("confirm-modal-cancel");
+        var okBtn = document.getElementById("confirm-modal-ok");
+        if (!modal || !card || !titleEl || !descEl || !okBtn || !cancelBtn) return;
+
+        var pendingForm = null;
+
+        function closeModal() {
+          card.classList.add("scale-95", "opacity-0");
+          card.classList.remove("scale-100", "opacity-100");
+          setTimeout(function () {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            pendingForm = null;
+          }, 150);
+        }
+
+        function openModal(form, title, message, okLabel, variant) {
+          pendingForm = form;
+          titleEl.textContent = title || "Konfirmasi Aksi";
+          descEl.textContent = message || "Apakah Anda yakin ingin melanjutkan?";
+          okBtn.textContent = okLabel || "Ya, Lanjutkan";
+
+          if (variant === "danger") {
+            okBtn.className = "bg-red-600 text-white px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition hover:bg-red-700 cursor-pointer";
+            if (iconEl) {
+              iconEl.className = "flex h-10 w-10 shrink-0 items-center justify-center border border-red-500/40 bg-red-500/10 text-red-500";
+            }
+          } else {
+            okBtn.className = "bg-[var(--accent)] text-[#171717] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition hover:opacity-90 cursor-pointer";
+            if (iconEl) {
+              iconEl.className = "flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--text-primary)]";
+            }
+          }
+
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+          requestAnimationFrame(function () {
+            card.classList.remove("scale-95", "opacity-0");
+            card.classList.add("scale-100", "opacity-100");
+          });
+          okBtn.focus();
+        }
+
+        document.addEventListener("submit", function (event) {
+          var form = event.target;
+          if (!(form instanceof HTMLFormElement)) return;
+          if (form.dataset.confirmed === "true") {
+            delete form.dataset.confirmed;
+            return;
+          }
+          var submitter = event.submitter;
+          var msg = (submitter && submitter.getAttribute("data-confirm")) || form.getAttribute("data-confirm");
+          if (!msg) return;
+
+          event.preventDefault();
+          var title = (submitter && submitter.getAttribute("data-confirm-title")) || form.getAttribute("data-confirm-title");
+          var okLabel = (submitter && submitter.getAttribute("data-confirm-ok")) || form.getAttribute("data-confirm-ok");
+          var variant = (submitter && submitter.getAttribute("data-confirm-variant")) || form.getAttribute("data-confirm-variant") || "accent";
+          openModal(form, title, msg, okLabel, variant);
+        });
+
+        okBtn.addEventListener("click", function () {
+          if (!pendingForm) return;
+          var formToSubmit = pendingForm;
+          formToSubmit.dataset.confirmed = "true";
+          closeModal();
+          formToSubmit.requestSubmit ? formToSubmit.requestSubmit() : formToSubmit.submit();
+        });
+
+        cancelBtn.addEventListener("click", closeModal);
+        modal.addEventListener("click", function (e) {
+          if (e.target === modal) closeModal();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+            closeModal();
+          }
+        });
+      })();
     </script>
   </body>
 </html>

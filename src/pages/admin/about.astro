@@ -94,7 +94,13 @@ const { profile, socialLinks } = await getAdminProfileAndLinks();
       </div>
     )}
 
-    <form method="POST" class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
+    <form
+      method="POST"
+      class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5"
+      data-confirm-title="Simpan Profil"
+      data-confirm="Simpan perubahan pada profil dan halaman About?"
+      data-confirm-ok="Ya, Simpan"
+    >
       <input type="hidden" name="_action" value="profile" />
       <input type="hidden" name="profile_id" value={profile?.id ?? ""} />
 
@@ -226,7 +232,13 @@ const { profile, socialLinks } = await getAdminProfileAndLinks();
               <span class="font-medium">{link.label}</span>
               <span class="ml-2 font-mono text-xs text-[var(--text-secondary)]">{link.url}</span>
             </div>
-            <form method="POST">
+            <form
+              method="POST"
+              data-confirm-title="Hapus Tautan Sosial"
+              data-confirm={`Yakin ingin menghapus tautan "${link.label}"?`}
+              data-confirm-ok="Ya, Hapus"
+              data-confirm-variant="danger"
+            >
               <input type="hidden" name="_action" value="delete_link" />
               <input type="hidden" name="id" value={link.id} />
               <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">

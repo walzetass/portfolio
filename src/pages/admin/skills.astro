@@ -21,14 +21,32 @@ if (Astro.request.method === "POST") {
     const id = String(formData.get("id") ?? "");
     if (id) {
       await supabase.from("skills").delete().eq("id", id);
-      notice = "Skill dihapus.";
+      notice = "Skill berhasil dihapus.";
     }
   } else if (action === "toggle") {
     const id = String(formData.get("id") ?? "");
     const nextState = formData.get("next_state") === "true";
     if (id) {
       await supabase.from("skills").update({ is_published: nextState }).eq("id", id);
-      notice = "Status skill diperbarui.";
+      notice = "Status publikasi skill diperbarui.";
+    }
+  } else if (action === "update") {
+    const id = String(formData.get("id") ?? "");
+    const parsed = skillSchema.safeParse({
+      name: formData.get("name")?.toString() ?? "",
+      category: formData.get("category")?.toString() ?? "programming_languages",
+      proficiency_label: formData.get("proficiency_label")?.toString() ?? null,
+      proficiency_label_id: formData.get("proficiency_label_id")?.toString() ?? null,
+      description: formData.get("description")?.toString() ?? null,
+      sort_order: formData.get("sort_order")?.toString() ?? "0",
+      is_published: formData.get("is_published") === "true",
+    });
+    if (!id || !parsed.success) {
+      errorMessage = parsed.success ? "ID skill tidak valid." : (parsed.error.issues[0]?.message ?? "Data skill tidak valid.");
+    } else {
+      const { error } = await supabase.from("skills").update(parsed.data).eq("id", id);
+      if (error) errorMessage = error.message;
+      else return Astro.redirect("/admin/skills?saved=1");
     }
   } else {
     const parsed = skillSchema.safeParse({
@@ -45,12 +63,19 @@ if (Astro.request.method === "POST") {
     } else {
       const { error } = await supabase.from("skills").insert(parsed.data);
       if (error) errorMessage = error.message;
-      else notice = "Skill baru ditambahkan.";
+      else notice = "Skill baru berhasil ditambahkan.";
     }
   }
 }
 
+if (Astro.url.searchParams.get("saved") === "1") {
+  notice = "Perubahan skill berhasil disimpan.";
+}
+
 const skills = await getAdminSkills();
+const editId = Astro.url.searchParams.get("edit");
+const editingSkill = editId ? skills.find((s) => s.id === editId) ?? null : null;
+
 const categories = [
   { value: "programming_languages", label: "Programming Languages" },
   { value: "frontend_development", label: "Frontend Development" },
@@ -82,46 +107,108 @@ const categories = [
       </div>
     )}
 
-    <form method="POST" class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-      <input type="hidden" name="_action" value="create" />
-      <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
-        Tambah Skill Baru
-      </h2>
+    <form
+      method="POST"
+      class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4"
+      data-confirm-title={editingSkill ? "Simpan Perubahan Skill" : "Tambah Skill Baru"}
+      data-confirm={editingSkill ? `Simpan perubahan pada skill "${editingSkill.name}"?` : "Tambahkan skill baru ini ke daftar portofolio?"}
+      data-confirm-ok={editingSkill ? "Ya, Simpan" : "Ya, Tambahkan"}
+    >
+      <input type="hidden" name="_action" value={editingSkill ? "update" : "create"} />
+      {editingSkill && <input type="hidden" name="id" value={editingSkill.id} />}
+
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+          {editingSkill ? `Ubah Skill: ${editingSkill.name}` : "Tambah Skill Baru"}
+        </h2>
+        {editingSkill && (
+          <a href="/admin/skills" class="font-mono text-xs underline underline-offset-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+            Batal Ubah
+          </a>
+        )}
+      </div>
+
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label for="name" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
             Nama *
           </label>
-          <input id="name" name="name" type="text" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+          <input
+            id="name"
+            name="name"
+            type="text"
+            required
+            value={editingSkill?.name ?? ""}
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+          />
         </div>
         <div>
           <label for="category" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
             Kategori *
           </label>
           <select id="category" name="category" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm">
-            {categories.map((cat) => <option value={cat.value}>{cat.label}</option>)}
+            {categories.map((cat) => (
+              <option value={cat.value} selected={editingSkill?.category === cat.value}>
+                {cat.label}
+              </option>
+            ))}
           </select>
         </div>
         <div>
           <label for="proficiency_label" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
             Level (EN)
           </label>
-          <input id="proficiency_label" name="proficiency_label" type="text" placeholder="Production / Daily" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+          <input
+            id="proficiency_label"
+            name="proficiency_label"
+            type="text"
+            placeholder="Production / Daily"
+            value={editingSkill?.proficiency_label ?? ""}
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+          />
         </div>
         <div>
           <label for="sort_order" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
             Urutan
           </label>
-          <input id="sort_order" name="sort_order" type="number" min="0" value="0" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+          <input
+            id="sort_order"
+            name="sort_order"
+            type="number"
+            min="0"
+            value={editingSkill?.sort_order ?? 0}
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+          />
         </div>
       </div>
+
+      <div>
+        <label for="description" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          Deskripsi Singkat (Opsional)
+        </label>
+        <input
+          id="description"
+          name="description"
+          type="text"
+          value={editingSkill?.description ?? ""}
+          placeholder="Contoh: Type-safe full-stack web development."
+          class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+        />
+      </div>
+
       <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
         <label class="flex items-center gap-2 text-sm cursor-pointer">
-          <input type="checkbox" name="is_published" value="true" checked class="h-4 w-4 accent-[var(--accent)]" />
+          <input
+            type="checkbox"
+            name="is_published"
+            value="true"
+            checked={editingSkill ? editingSkill.is_published : true}
+            class="h-4 w-4 accent-[var(--accent)]"
+          />
           <span>Publikasikan langsung</span>
         </label>
         <button type="submit" class="bg-[var(--accent)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] cursor-pointer">
-          + Tambah Skill
+          {editingSkill ? "Simpan Perubahan" : "+ Tambah Skill"}
         </button>
       </div>
     </form>
@@ -138,33 +225,63 @@ const categories = [
           </tr>
         </thead>
         <tbody class="divide-y divide-[var(--border)]">
-          {skills.map((skill) => (
+          {skills.length === 0 ? (
             <tr>
-              <td class="px-4 py-3 font-medium">{skill.name}</td>
-              <td class="px-4 py-3 font-mono text-xs">{skill.category}</td>
-              <td class="px-4 py-3 text-xs text-[var(--text-secondary)]">{skill.proficiency_label ?? "-"}</td>
-              <td class="px-4 py-3 font-mono text-xs">{skill.is_published ? "Published" : "Hidden"}</td>
-              <td class="px-4 py-3 text-right">
-                <div class="inline-flex items-center gap-3">
-                  <form method="POST">
-                    <input type="hidden" name="_action" value="toggle" />
-                    <input type="hidden" name="id" value={skill.id} />
-                    <input type="hidden" name="next_state" value={skill.is_published ? "false" : "true"} />
-                    <button type="submit" class="font-mono text-xs underline underline-offset-4 cursor-pointer">
-                      {skill.is_published ? "Sembunyikan" : "Publikasikan"}
-                    </button>
-                  </form>
-                  <form method="POST" onsubmit="return confirm('Hapus skill ini?');">
-                    <input type="hidden" name="_action" value="delete" />
-                    <input type="hidden" name="id" value={skill.id} />
-                    <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
-                      Hapus
-                    </button>
-                  </form>
-                </div>
+              <td colspan="5" class="px-4 py-8 text-center text-[var(--text-secondary)]">
+                Belum ada skill.
               </td>
             </tr>
-          ))}
+          ) : (
+            skills.map((skill) => (
+              <tr class="hover:bg-[var(--bg)]/50">
+                <td class="px-4 py-3">
+                  <p class="font-medium">{skill.name}</p>
+                  {skill.description && (
+                    <p class="text-xs text-[var(--text-secondary)] truncate max-w-xs">{skill.description}</p>
+                  )}
+                </td>
+                <td class="px-4 py-3 font-mono text-xs">{skill.category}</td>
+                <td class="px-4 py-3 text-xs text-[var(--text-secondary)]">{skill.proficiency_label ?? "-"}</td>
+                <td class="px-4 py-3 font-mono text-xs">{skill.is_published ? "Published" : "Hidden"}</td>
+                <td class="px-4 py-3 text-right">
+                  <div class="inline-flex items-center gap-3">
+                    <a
+                      href={`/admin/skills?edit=${skill.id}`}
+                      class="font-mono text-xs underline underline-offset-4"
+                    >
+                      Ubah
+                    </a>
+                    <form
+                      method="POST"
+                      data-confirm-title={skill.is_published ? "Sembunyikan Skill" : "Publikasikan Skill"}
+                      data-confirm={skill.is_published ? `Sembunyikan skill "${skill.name}" dari halaman publik?` : `Tampilkan skill "${skill.name}" di halaman publik?`}
+                      data-confirm-ok="Ya, Ubah"
+                    >
+                      <input type="hidden" name="_action" value="toggle" />
+                      <input type="hidden" name="id" value={skill.id} />
+                      <input type="hidden" name="next_state" value={skill.is_published ? "false" : "true"} />
+                      <button type="submit" class="font-mono text-xs underline underline-offset-4 cursor-pointer">
+                        {skill.is_published ? "Sembunyikan" : "Publikasikan"}
+                      </button>
+                    </form>
+                    <form
+                      method="POST"
+                      data-confirm-title="Hapus Skill"
+                      data-confirm={`Yakin ingin menghapus skill "${skill.name}" secara permanen?`}
+                      data-confirm-ok="Ya, Hapus"
+                      data-confirm-variant="danger"
+                    >
+                      <input type="hidden" name="_action" value="delete" />
+                      <input type="hidden" name="id" value={skill.id} />
+                      <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
+                        Hapus
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>

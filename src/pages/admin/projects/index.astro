@@ -90,7 +90,13 @@ const projects = await getAdminProjects();
                     >
                       Edit
                     </a>
-                    <form method="POST" onsubmit="return confirm('Hapus project ini?');">
+                    <form
+                      method="POST"
+                      data-confirm-title="Hapus Project"
+                      data-confirm={`Yakin ingin menghapus project "${project.title}" secara permanen?`}
+                      data-confirm-ok="Ya, Hapus"
+                      data-confirm-variant="danger"
+                    >
                       <input type="hidden" name="_action" value="delete" />
                       <input type="hidden" name="id" value={project.id} />
                       <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">

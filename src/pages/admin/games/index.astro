@@ -92,7 +92,13 @@ const games = await getAdminGames();
                     >
                       Edit
                     </a>
-                    <form method="POST" onsubmit="return confirm('Hapus game ini?');">
+                    <form
+                      method="POST"
+                      data-confirm-title="Hapus Game"
+                      data-confirm={`Yakin ingin menghapus game "${game.title}" secara permanen?`}
+                      data-confirm-ok="Ya, Hapus"
+                      data-confirm-variant="danger"
+                    >
                       <input type="hidden" name="_action" value="delete" />
                       <input type="hidden" name="id" value={game.id} />
                       <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
