@@ -212,7 +212,7 @@ export async function getAdminProfileAndLinks(): Promise<{
 }> {
   const supabase = createAdminClient();
   const [profileRes, linksRes] = await Promise.all([
-    supabase.from("profile").select("*").limit(1).maybeSingle(),
+    supabase.from("profiles").select("*").limit(1).maybeSingle(),
     supabase
       .from("social_links")
       .select("*")

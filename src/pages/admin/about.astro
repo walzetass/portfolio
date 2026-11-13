@@ -40,11 +40,11 @@ if (Astro.request.method === "POST") {
     if (!parsed.success) {
       errorMessage = parsed.error.issues[0]?.message ?? "Data profil tidak valid.";
     } else if (profileId) {
-      const { error } = await supabase.from("profile").update(parsed.data).eq("id", profileId);
+      const { error } = await supabase.from("profiles").update(parsed.data).eq("id", profileId);
       if (error) errorMessage = error.message;
       else notice = "Profil berhasil diperbarui.";
     } else {
-      const { error } = await supabase.from("profile").insert(parsed.data);
+      const { error } = await supabase.from("profiles").insert(parsed.data);
       if (error) errorMessage = error.message;
       else notice = "Profil berhasil dibuat.";
     }
