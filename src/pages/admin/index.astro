@@ -1,0 +1,162 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { getAdminOverviewStats } from "@/lib/queries/admin";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+const stats = await getAdminOverviewStats();
+
+const cards = [
+  {
+    label: "Total Project",
+    value: stats.counts.projects,
+    sub: `${stats.counts.publishedProjects} dipublikasikan`,
+    href: "/admin/projects",
+  },
+  {
+    label: "Games Lab",
+    value: stats.counts.games,
+    sub: `${stats.counts.publishedGames} dipublikasikan`,
+    href: "/admin/games",
+  },
+  {
+    label: "Skills",
+    value: stats.counts.skills,
+    sub: "Kompetensi teknis",
+    href: "/admin/skills",
+  },
+  {
+    label: "Pengalaman",
+    value: stats.counts.experiences,
+    sub: "Riwayat karier & organisasi",
+    href: "/admin/experience",
+  },
+  {
+    label: "Sertifikat",
+    value: stats.counts.certificates,
+    sub: "Kredensial terverifikasi",
+    href: "/admin/certificates",
+  },
+  {
+    label: "Pesan Belum Dibaca",
+    value: stats.counts.unreadMessages,
+    sub: "Kotak masuk kontak",
+    href: "/admin/messages",
+    highlight: stats.counts.unreadMessages > 0,
+  },
+];
+---
+
+<AdminLayout title="Ringkasan" userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-8">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+          Dashboard CMS
+        </p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">Ringkasan Konten</h1>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/admin/projects/new"
+          class="bg-[var(--accent)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] transition hover:opacity-90"
+        >
+          + Project Baru
+        </a>
+        <a
+          href="/admin/games/new"
+          class="border border-[var(--border)] bg-[var(--surface)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition hover:border-[var(--accent)]"
+        >
+          + Game Baru
+        </a>
+      </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {cards.map((card) => (
+        <a
+          href={card.href}
+          class:list={[
+            "group border p-5 transition hover:border-[var(--accent)]",
+            card.highlight
+              ? "border-[var(--accent)] bg-[var(--accent)]/10"
+              : "border-[var(--border)] bg-[var(--surface)]",
+          ]}
+        >
+          <p class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+            {card.label}
+          </p>
+          <p class="mt-3 text-3xl font-bold tracking-tight">{card.value}</p>
+          <p class="mt-1 text-xs text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
+            {card.sub} →
+          </p>
+        </a>
+      ))}
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <section class="border border-[var(--border)] bg-[var(--surface)] p-6">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+            Project Terakhir Diperbarui
+          </h2>
+          <a href="/admin/projects" class="font-mono text-xs underline underline-offset-4">
+            Lihat semua
+          </a>
+        </div>
+        {stats.recentProjects.length === 0 ? (
+          <p class="py-6 text-sm text-[var(--text-secondary)]">Belum ada project.</p>
+        ) : (
+          <ul class="divide-y divide-[var(--border)]">
+            {stats.recentProjects.map((project) => (
+              <li class="flex items-center justify-between gap-3 py-3 text-sm">
+                <a href={`/admin/projects/${project.id}`} class="font-medium hover:underline">
+                  {project.title}
+                </a>
+                <span class="font-mono text-[11px] uppercase px-2 py-0.5 border border-[var(--border)]">
+                  {project.publication_status}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section class="border border-[var(--border)] bg-[var(--surface)] p-6">
+        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+            Pesan Masuk Terbaru
+          </h2>
+          <a href="/admin/messages" class="font-mono text-xs underline underline-offset-4">
+            Buka kotak masuk
+          </a>
+        </div>
+        {stats.recentMessages.length === 0 ? (
+          <p class="py-6 text-sm text-[var(--text-secondary)]">Belum ada pesan masuk.</p>
+        ) : (
+          <ul class="divide-y divide-[var(--border)]">
+            {stats.recentMessages.map((msg) => (
+              <li class="flex items-center justify-between gap-3 py-3 text-sm">
+                <div class="min-w-0">
+                  <p class="truncate font-medium">
+                    {!msg.is_read && (
+                      <span class="mr-2 inline-block h-2 w-2 rounded-full bg-[var(--accent)]" />
+                    )}
+                    {msg.subject}
+                  </p>
+                  <p class="truncate text-xs text-[var(--text-secondary)]">{msg.name}</p>
+                </div>
+                <span class="shrink-0 font-mono text-[11px] text-[var(--text-secondary)]">
+                  {new Date(msg.created_at).toLocaleDateString("id-ID")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  </div>
+</AdminLayout>

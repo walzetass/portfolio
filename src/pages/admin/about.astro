@@ -1,0 +1,261 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminProfileAndLinks } from "@/lib/queries/admin";
+import { profileSchema } from "@/lib/validations/schemas";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+let notice: string | null = null;
+let errorMessage: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const action = String(formData.get("_action") ?? "profile");
+  const supabase = createAdminClient();
+
+  if (action === "profile") {
+    const profileId = String(formData.get("profile_id") ?? "");
+    const parsed = profileSchema.safeParse({
+      full_name: formData.get("full_name")?.toString() ?? "",
+      professional_title: formData.get("professional_title")?.toString() ?? "",
+      professional_title_id: formData.get("professional_title_id")?.toString() ?? null,
+      short_bio: formData.get("short_bio")?.toString() ?? "",
+      short_bio_id: formData.get("short_bio_id")?.toString() ?? null,
+      biography: formData.get("biography")?.toString() ?? "",
+      biography_id: formData.get("biography_id")?.toString() ?? null,
+      avatar_url: formData.get("avatar_url")?.toString() ?? null,
+      location: formData.get("location")?.toString() ?? null,
+      contact_email: formData.get("contact_email")?.toString() ?? null,
+      email_public: formData.get("email_public") === "true",
+      availability_status: formData.get("availability_status")?.toString() ?? "Available",
+      availability_status_id: formData.get("availability_status_id")?.toString() ?? null,
+      education_summary: formData.get("education_summary")?.toString() ?? null,
+      education_summary_id: formData.get("education_summary_id")?.toString() ?? null,
+    });
+
+    if (!parsed.success) {
+      errorMessage = parsed.error.issues[0]?.message ?? "Data profil tidak valid.";
+    } else if (profileId) {
+      const { error } = await supabase.from("profile").update(parsed.data).eq("id", profileId);
+      if (error) errorMessage = error.message;
+      else notice = "Profil berhasil diperbarui.";
+    } else {
+      const { error } = await supabase.from("profile").insert(parsed.data);
+      if (error) errorMessage = error.message;
+      else notice = "Profil berhasil dibuat.";
+    }
+  } else if (action === "add_link") {
+    const platform = String(formData.get("platform") ?? "").trim();
+    const label = String(formData.get("label") ?? "").trim();
+    const url = String(formData.get("url") ?? "").trim();
+    if (platform && label && url) {
+      await supabase.from("social_links").insert({
+        platform,
+        label,
+        url,
+        is_visible: true,
+        sort_order: 0,
+      });
+      notice = "Tautan sosial ditambahkan.";
+    }
+  } else if (action === "delete_link") {
+    const id = String(formData.get("id") ?? "");
+    if (id) {
+      await supabase.from("social_links").delete().eq("id", id);
+      notice = "Tautan sosial dihapus.";
+    }
+  }
+}
+
+const { profile, socialLinks } = await getAdminProfileAndLinks();
+---
+
+<AdminLayout title="Profil & About" userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-8">
+    <div class="border-b border-[var(--border)] pb-5">
+      <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+        Identitas
+      </p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight">Profil & Halaman About</h1>
+    </div>
+
+    {errorMessage && (
+      <div role="alert" class="border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+        {errorMessage}
+      </div>
+    )}
+    {notice && (
+      <div class="border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
+        {notice}
+      </div>
+    )}
+
+    <form method="POST" class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
+      <input type="hidden" name="_action" value="profile" />
+      <input type="hidden" name="profile_id" value={profile?.id ?? ""} />
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="full_name" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Nama Lengkap *
+          </label>
+          <input id="full_name" name="full_name" type="text" required value={profile?.full_name ?? "M. Ihwal Maulana"} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="location" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Lokasi
+          </label>
+          <input id="location" name="location" type="text" value={profile?.location ?? ""} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="professional_title" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Professional Title (EN) *
+          </label>
+          <input id="professional_title" name="professional_title" type="text" required value={profile?.professional_title ?? ""} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="professional_title_id" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Professional Title (ID)
+          </label>
+          <input id="professional_title_id" name="professional_title_id" type="text" value={profile?.professional_title_id ?? ""} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="availability_status" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Status Ketersediaan (EN) *
+          </label>
+          <input id="availability_status" name="availability_status" type="text" required value={profile?.availability_status ?? "Open to opportunities"} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="availability_status_id" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Status Ketersediaan (ID)
+          </label>
+          <input id="availability_status_id" name="availability_status_id" type="text" value={profile?.availability_status_id ?? ""} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div>
+        <label for="avatar_url" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          Avatar / Foto Profil URL
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <input id="avatar_url" name="avatar_url" type="url" value={profile?.avatar_url ?? ""} class="flex-1 min-w-[200px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+          <label class="cursor-pointer border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs uppercase tracking-wider hover:border-[var(--accent)]">
+            Upload Foto
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" class="hidden" data-upload-target="avatar_url" />
+          </label>
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="contact_email" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Email Kontak
+          </label>
+          <input id="contact_email" name="contact_email" type="email" value={profile?.contact_email ?? ""} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div class="flex items-end pb-2">
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" name="email_public" value="true" checked={profile?.email_public ?? false} class="h-4 w-4 accent-[var(--accent)]" />
+            <span>Tampilkan email di halaman kontak publik</span>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label for="short_bio" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          Short Bio (EN) *
+        </label>
+        <textarea id="short_bio" name="short_bio" rows="2" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm">{profile?.short_bio ?? ""}</textarea>
+      </div>
+
+      <div>
+        <label for="short_bio_id" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          Short Bio (ID)
+        </label>
+        <textarea id="short_bio_id" name="short_bio_id" rows="2" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm">{profile?.short_bio_id ?? ""}</textarea>
+      </div>
+
+      <div>
+        <label for="biography" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          Biografi Lengkap Markdown (EN) *
+        </label>
+        <textarea id="biography" name="biography" rows="6" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs">{profile?.biography ?? ""}</textarea>
+      </div>
+
+      <div>
+        <label for="biography_id" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          Biografi Lengkap Markdown (ID)
+        </label>
+        <textarea id="biography_id" name="biography_id" rows="6" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs">{profile?.biography_id ?? ""}</textarea>
+      </div>
+
+      <button type="submit" class="bg-[var(--accent)] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] cursor-pointer">
+        Simpan Profil
+      </button>
+    </form>
+
+    <div class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+      <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+        Tautan Sosial
+      </h2>
+
+      <form method="POST" class="grid gap-3 sm:grid-cols-4">
+        <input type="hidden" name="_action" value="add_link" />
+        <input name="platform" type="text" required placeholder="github / linkedin" class="border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        <input name="label" type="text" required placeholder="GitHub" class="border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        <input name="url" type="url" required placeholder="https://github.com/..." class="border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        <button type="submit" class="border border-[var(--border)] bg-[var(--bg)] px-4 py-2 font-mono text-xs uppercase tracking-wider hover:border-[var(--accent)] cursor-pointer">
+          + Tambah Link
+        </button>
+      </form>
+
+      <ul class="divide-y divide-[var(--border)]">
+        {socialLinks.map((link) => (
+          <li class="flex items-center justify-between py-2.5 text-sm">
+            <div>
+              <span class="font-medium">{link.label}</span>
+              <span class="ml-2 font-mono text-xs text-[var(--text-secondary)]">{link.url}</span>
+            </div>
+            <form method="POST">
+              <input type="hidden" name="_action" value="delete_link" />
+              <input type="hidden" name="id" value={link.id} />
+              <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
+                Hapus
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</AdminLayout>
+
+<script is:inline>
+  document.querySelectorAll("input[data-upload-target]").forEach((input) => {
+    input.addEventListener("change", async (event) => {
+      const target = event.target;
+      const file = target.files && target.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("bucket", "portfolio-public");
+      formData.append("folder", "profile");
+      const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
+      const data = await res.json();
+      if (res.ok && data.public_url) {
+        const el = document.getElementById(target.getAttribute("data-upload-target"));
+        if (el) el.value = data.public_url;
+      }
+    });
+  });
+</script>

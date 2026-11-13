@@ -1,0 +1,111 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import {
+  getPublicLocale,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+  getPublishedSkills,
+} from "@/lib/queries/public";
+import { getLocalizedField } from "@/lib/utils";
+import type { Skill, SkillCategory } from "@/types/database";
+
+const CATEGORY_LABELS: Record<SkillCategory, { en: string; id: string }> = {
+  programming_languages: { en: "Programming Languages", id: "Bahasa Pemrograman" },
+  frontend_development: { en: "Frontend Development", id: "Pengembangan Frontend" },
+  backend_development: { en: "Backend Development", id: "Pengembangan Backend" },
+  database: { en: "Database", id: "Basis Data" },
+  mobile_development: { en: "Mobile Development", id: "Pengembangan Mobile" },
+  ai_automation: { en: "AI & Automation", id: "AI & Otomasi" },
+  tools_infrastructure: { en: "Tools & Infrastructure", id: "Alat & Infrastruktur" },
+};
+
+const locale = getPublicLocale(Astro.cookies);
+const [settings, socialLinks, skills] = await Promise.all([
+  getPublicSiteSettings(Astro.cookies, Astro.request),
+  getPublicSocialLinks(Astro.cookies, Astro.request),
+  getPublishedSkills(Astro.cookies, Astro.request),
+]);
+
+const categories = Object.keys(CATEGORY_LABELS) as SkillCategory[];
+const grouped = categories.reduce<Record<SkillCategory, Skill[]>>(
+  (acc, cat) => {
+    acc[cat] = skills.filter((s) => s.category === cat);
+    return acc;
+  },
+  {
+    programming_languages: [],
+    frontend_development: [],
+    backend_development: [],
+    database: [],
+    mobile_development: [],
+    ai_automation: [],
+    tools_infrastructure: [],
+  }
+);
+---
+
+<PublicLayout title="Skills" settings={settings} socialLinks={socialLinks} locale={locale}>
+  <div class="space-y-10">
+    <Breadcrumbs
+      items={[
+        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
+        { label: locale === "id" ? "Keahlian" : "Skills" },
+      ]}
+    />
+
+    <header class="space-y-2 border-b border-border pb-6">
+      <span class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        {locale === "id" ? "KEMAMPUAN TEKNIS" : "TECHNICAL CAPABILITIES"}
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        {locale === "id" ? "Keahlian & Teknologi" : "Skills & Technologies"}
+      </h1>
+    </header>
+
+    {
+      skills.length === 0 ? (
+        <div class="rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted-foreground">
+          No skills published yet.
+        </div>
+      ) : (
+        <div class="grid gap-6 md:grid-cols-2">
+          {categories.map((cat, idx) => {
+            const items = grouped[cat];
+            if (items.length === 0) return null;
+            return (
+              <section
+                data-reveal
+                data-delay={String((idx % 2) * 80)}
+                class="rounded-lg border border-border bg-surface p-6"
+              >
+                <h2 class="mb-4 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                  {CATEGORY_LABELS[cat][locale]}
+                </h2>
+                <ul class="space-y-3">
+                  {items.map((skill) => {
+                    const desc = getLocalizedField(skill, "description", locale);
+                    const prof = getLocalizedField(skill, "proficiency_label", locale);
+                    return (
+                      <li class="flex flex-col gap-1 border-b border-border/60 pb-3 last:border-b-0 last:pb-0">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-medium text-foreground">{skill.name}</span>
+                          {prof ? (
+                            <span class="rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                              {prof}
+                            </span>
+                          ) : null}
+                        </div>
+                        {desc ? <p class="text-xs leading-relaxed text-muted-foreground">{desc}</p> : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      )
+    }
+  </div>
+</PublicLayout>

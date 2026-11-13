@@ -1,29 +1,33 @@
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { createServerClient, parseCookieHeader } from "@supabase/ssr";
+import type { AstroCookies } from "astro";
+import { getEnv } from "@/lib/env";
 
-export async function createClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+export function createServerSupabase(cookies: AstroCookies, request: Request) {
+  const url = getEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const anonKey = getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
 
   if (!url || !anonKey) {
     throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY");
   }
 
-  const cookieStore = await cookies();
-
   return createServerClient(url, anonKey, {
     cookies: {
       getAll() {
-        return cookieStore.getAll();
+        return parseCookieHeader(request.headers.get("Cookie") ?? "").map((c) => ({
+          name: c.name,
+          value: c.value ?? "",
+        }));
       },
       setAll(cookiesToSet) {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
-          );
-        } catch {
-          // Called from a Server Component where setting cookies is not permitted.
-        }
+        cookiesToSet.forEach(({ name, value, options }) => {
+          cookies.set(name, value, {
+            path: options?.path ?? "/",
+            httpOnly: options?.httpOnly,
+            sameSite: options?.sameSite as "lax" | "strict" | "none" | undefined,
+            secure: options?.secure,
+            maxAge: options?.maxAge,
+          });
+        });
       },
     },
   });

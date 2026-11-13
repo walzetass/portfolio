@@ -1,0 +1,130 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminMediaAssets } from "@/lib/queries/admin";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+let notice: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const action = String(formData.get("_action") ?? "");
+  if (action === "delete") {
+    const id = String(formData.get("id") ?? "");
+    const bucketId = String(formData.get("bucket_id") ?? "portfolio-public");
+    const storagePath = String(formData.get("storage_path") ?? "");
+    if (id) {
+      const supabase = createAdminClient();
+      if (storagePath) {
+        await supabase.storage.from(bucketId).remove([storagePath]);
+      }
+      await supabase.from("media_assets").delete().eq("id", id);
+      notice = "Aset media dihapus.";
+    }
+  }
+}
+
+const assets = await getAdminMediaAssets();
+---
+
+<AdminLayout title="Media Library" userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+          Storage
+        </p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">Media Library</h1>
+      </div>
+
+      <label class="cursor-pointer bg-[var(--accent)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] transition hover:opacity-90">
+        + Upload Gambar
+        <input id="media-upload-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" class="hidden" />
+      </label>
+    </div>
+
+    {notice && (
+      <div class="border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
+        {notice}
+      </div>
+    )}
+    <p id="media-upload-status" class="font-mono text-xs text-[var(--text-secondary)]"></p>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {assets.length === 0 ? (
+        <p class="text-sm text-[var(--text-secondary)]">Belum ada file media diunggah.</p>
+      ) : (
+        assets.map((asset) => (
+          <div class="border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col justify-between gap-3">
+            <div>
+              {asset.mime_type.startsWith("image/") && asset.public_url.startsWith("http") && (
+                <img
+                  src={asset.public_url}
+                  alt={asset.filename}
+                  class="mb-3 h-40 w-full object-cover border border-[var(--border)]"
+                  loading="lazy"
+                />
+              )}
+              <p class="truncate text-sm font-medium">{asset.filename}</p>
+              <p class="font-mono text-[11px] text-[var(--text-secondary)]">
+                {asset.bucket_id} · {Math.round(asset.file_size / 1024)} KB
+              </p>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+              <button
+                type="button"
+                data-copy-url={asset.public_url}
+                class="font-mono text-xs underline underline-offset-4 cursor-pointer"
+              >
+                Salin URL
+              </button>
+              <form method="POST" onsubmit="return confirm('Hapus file ini?');">
+                <input type="hidden" name="_action" value="delete" />
+                <input type="hidden" name="id" value={asset.id} />
+                <input type="hidden" name="bucket_id" value={asset.bucket_id} />
+                <input type="hidden" name="storage_path" value={asset.storage_path} />
+                <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
+                  Hapus
+                </button>
+              </form>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  </div>
+</AdminLayout>
+
+<script is:inline>
+  document.getElementById("media-upload-input")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const status = document.getElementById("media-upload-status");
+    if (status) status.textContent = "Mengunggah...";
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("bucket", "portfolio-public");
+    formData.append("folder", "library");
+    const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
+    if (res.ok) {
+      window.location.reload();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      if (status) status.textContent = "Gagal: " + (data.error || "Upload error");
+    }
+  });
+
+  document.querySelectorAll("button[data-copy-url]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const url = btn.getAttribute("data-copy-url");
+      if (!url) return;
+      await navigator.clipboard.writeText(url);
+      btn.textContent = "Tersalin!";
+      setTimeout(() => { btn.textContent = "Salin URL"; }, 1500);
+    });
+  });
+</script>

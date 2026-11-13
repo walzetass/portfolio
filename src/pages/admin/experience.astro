@@ -1,0 +1,171 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminExperiences } from "@/lib/queries/admin";
+import { experienceSchema } from "@/lib/validations/schemas";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+let notice: string | null = null;
+let errorMessage: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const action = String(formData.get("_action") ?? "create");
+  const supabase = createAdminClient();
+
+  if (action === "delete") {
+    const id = String(formData.get("id") ?? "");
+    if (id) {
+      await supabase.from("experiences").delete().eq("id", id);
+      notice = "Pengalaman dihapus.";
+    }
+  } else {
+    const parsed = experienceSchema.safeParse({
+      position: formData.get("position")?.toString() ?? "",
+      position_id: formData.get("position_id")?.toString() ?? null,
+      organization: formData.get("organization")?.toString() ?? "",
+      experience_type: formData.get("experience_type")?.toString() ?? "work",
+      description: formData.get("description")?.toString() ?? "",
+      description_id: formData.get("description_id")?.toString() ?? null,
+      location: formData.get("location")?.toString() ?? null,
+      start_date: formData.get("start_date")?.toString() ?? "",
+      end_date: formData.get("end_date")?.toString() ?? null,
+      is_current: formData.get("is_current") === "true",
+      sort_order: formData.get("sort_order")?.toString() ?? "0",
+      publication_status: formData.get("publication_status")?.toString() ?? "published",
+    });
+
+    if (!parsed.success) {
+      errorMessage = parsed.error.issues[0]?.message ?? "Data pengalaman tidak valid.";
+    } else {
+      const { error } = await supabase.from("experiences").insert(parsed.data);
+      if (error) errorMessage = error.message;
+      else notice = "Pengalaman baru berhasil ditambahkan.";
+    }
+  }
+}
+
+const experiences = await getAdminExperiences();
+---
+
+<AdminLayout title="Kelola Pengalaman" userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-8">
+    <div class="border-b border-[var(--border)] pb-5">
+      <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+        Karier & Organisasi
+      </p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight">Pengalaman</h1>
+    </div>
+
+    {errorMessage && (
+      <div role="alert" class="border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+        {errorMessage}
+      </div>
+    )}
+    {notice && (
+      <div class="border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
+        {notice}
+      </div>
+    )}
+
+    <form method="POST" class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+      <input type="hidden" name="_action" value="create" />
+      <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+        Tambah Pengalaman Baru
+      </h2>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <label for="position" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Posisi (EN) *
+          </label>
+          <input id="position" name="position" type="text" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="organization" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Organisasi / Perusahaan *
+          </label>
+          <input id="organization" name="organization" type="text" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="experience_type" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Tipe *
+          </label>
+          <select id="experience_type" name="experience_type" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm">
+            <option value="work">Work</option>
+            <option value="internship">Internship</option>
+            <option value="organization">Organization</option>
+            <option value="leadership">Leadership</option>
+            <option value="volunteer">Volunteer</option>
+          </select>
+        </div>
+        <div>
+          <label for="start_date" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Tanggal Mulai *
+          </label>
+          <input id="start_date" name="start_date" type="date" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="end_date" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Tanggal Selesai
+          </label>
+          <input id="end_date" name="end_date" type="date" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="location" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Lokasi
+          </label>
+          <input id="location" name="location" type="text" placeholder="Remote / Jakarta" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div>
+        <label for="description" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          Deskripsi (EN) *
+        </label>
+        <textarea id="description" name="description" rows="3" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" name="is_current" value="true" class="h-4 w-4 accent-[var(--accent)]" />
+            <span>Masih berlangsung</span>
+          </label>
+          <select name="publication_status" class="border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs">
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+          </select>
+        </div>
+        <button type="submit" class="bg-[var(--accent)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] cursor-pointer">
+          + Tambah Pengalaman
+        </button>
+      </div>
+    </form>
+
+    <div class="space-y-3">
+      {experiences.map((exp) => (
+        <div class="flex flex-wrap items-start justify-between gap-4 border border-[var(--border)] bg-[var(--surface)] p-5">
+          <div>
+            <p class="font-mono text-xs uppercase text-[var(--text-secondary)]">
+              {exp.experience_type} · {exp.start_date} – {exp.is_current ? "Sekarang" : exp.end_date ?? "-"}
+            </p>
+            <h3 class="mt-1 font-semibold">{exp.position}</h3>
+            <p class="text-sm text-[var(--text-secondary)]">{exp.organization}</p>
+            <p class="mt-2 text-sm">{exp.description}</p>
+          </div>
+          <form method="POST" onsubmit="return confirm('Hapus pengalaman ini?');">
+            <input type="hidden" name="_action" value="delete" />
+            <input type="hidden" name="id" value={exp.id} />
+            <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
+              Hapus
+            </button>
+          </form>
+        </div>
+      ))}
+    </div>
+  </div>
+</AdminLayout>

@@ -1,0 +1,146 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminSiteSettings } from "@/lib/queries/admin";
+import type { GeneralSiteSettings } from "@/types/database";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+let notice: string | null = null;
+let errorMessage: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const payload: GeneralSiteSettings = {
+    site_name: String(formData.get("site_name") ?? "M. Ihwal Maulana").trim(),
+    default_seo_title: String(formData.get("default_seo_title") ?? "").trim(),
+    default_seo_description: String(formData.get("default_seo_description") ?? "").trim(),
+    default_theme: (formData.get("default_theme")?.toString() as "light" | "dark" | "system") || "system",
+    footer_text: String(formData.get("footer_text") ?? "").trim(),
+    nav_visibility: {
+      about: formData.get("nav_about") === "true",
+      skills: formData.get("nav_skills") === "true",
+      projects: formData.get("nav_projects") === "true",
+      games: formData.get("nav_games") === "true",
+      experience: formData.get("nav_experience") === "true",
+      certificates: formData.get("nav_certificates") === "true",
+      contact: formData.get("nav_contact") === "true",
+    },
+  };
+
+  const supabase = createAdminClient();
+  const { error } = await supabase.from("site_settings").upsert(
+    {
+      setting_key: "general",
+      setting_value: payload,
+      is_public: true,
+    },
+    { onConflict: "setting_key" }
+  );
+
+  if (error) errorMessage = error.message;
+  else notice = "Pengaturan situs berhasil disimpan.";
+}
+
+const settings = (await getAdminSiteSettings()) ?? {
+  site_name: "M. Ihwal Maulana",
+  default_seo_title: "M. Ihwal Maulana — Developer Portfolio",
+  default_seo_description: "Personal Developer Portfolio & Games Lab.",
+  default_theme: "system" as const,
+  footer_text: "© M. Ihwal Maulana. Built with Astro & Supabase.",
+  nav_visibility: {
+    about: true,
+    skills: true,
+    projects: true,
+    games: true,
+    experience: true,
+    certificates: true,
+    contact: true,
+  },
+};
+---
+
+<AdminLayout title="Pengaturan Situs" userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-6">
+    <div class="border-b border-[var(--border)] pb-5">
+      <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+        Konfigurasi
+      </p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight">Pengaturan Situs</h1>
+    </div>
+
+    {errorMessage && (
+      <div role="alert" class="border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+        {errorMessage}
+      </div>
+    )}
+    {notice && (
+      <div class="border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
+        {notice}
+      </div>
+    )}
+
+    <form method="POST" class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 max-w-3xl">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="site_name" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Nama Situs
+          </label>
+          <input id="site_name" name="site_name" type="text" required value={settings.site_name} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="default_theme" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Tema Default
+          </label>
+          <select id="default_theme" name="default_theme" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm">
+            <option value="system" selected={settings.default_theme === "system"}>System</option>
+            <option value="light" selected={settings.default_theme === "light"}>Light</option>
+            <option value="dark" selected={settings.default_theme === "dark"}>Dark</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="default_seo_title" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          Default SEO Title
+        </label>
+        <input id="default_seo_title" name="default_seo_title" type="text" value={settings.default_seo_title} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+      </div>
+
+      <div>
+        <label for="default_seo_description" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          Default SEO Description
+        </label>
+        <textarea id="default_seo_description" name="default_seo_description" rows="2" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm">{settings.default_seo_description}</textarea>
+      </div>
+
+      <div>
+        <label for="footer_text" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          Teks Footer
+        </label>
+        <input id="footer_text" name="footer_text" type="text" value={settings.footer_text} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+      </div>
+
+      <div>
+        <p class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+          Visibilitas Navigasi Publik
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+          {Object.entries(settings.nav_visibility).map(([key, enabled]) => (
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" name={`nav_${key}`} value="true" checked={enabled} class="h-4 w-4 accent-[var(--accent)]" />
+              <span class="capitalize">{key}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <button type="submit" class="bg-[var(--accent)] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] cursor-pointer">
+        Simpan Pengaturan
+      </button>
+    </form>
+  </div>
+</AdminLayout>

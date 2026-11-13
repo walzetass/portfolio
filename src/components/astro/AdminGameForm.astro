@@ -1,0 +1,409 @@
+---
+import type { GameWithRelations, Technology } from "@/types/database";
+import {
+  ALLOWED_SANDBOX_PERMISSIONS,
+  DEFAULT_SANDBOX_PERMISSIONS,
+} from "@/lib/security/embed";
+
+interface Props {
+  game?: GameWithRelations | null;
+  technologies: Technology[];
+  errorMessage?: string | null;
+  successMessage?: string | null;
+}
+
+const { game = null, technologies, errorMessage = null, successMessage = null } = Astro.props;
+
+const selectedTechIds = new Set((game?.technologies ?? []).map((t) => t.id));
+const activeSandbox = new Set(
+  game?.sandbox_permissions?.length
+    ? game.sandbox_permissions
+    : DEFAULT_SANDBOX_PERMISSIONS
+);
+const screenshotsText = (game?.game_images ?? [])
+  .sort((a, b) => a.sort_order - b.sort_order)
+  .map((img) => img.image_url)
+  .join("\n");
+---
+
+<form method="POST" class="space-y-6">
+  {errorMessage && (
+    <div role="alert" class="border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+      {errorMessage}
+    </div>
+  )}
+  {successMessage && (
+    <div class="border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
+      {successMessage}
+    </div>
+  )}
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <div class="space-y-5 lg:col-span-2">
+      <div class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+        <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+          Informasi Game
+        </h2>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="title" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              Judul (EN) *
+            </label>
+            <input
+              id="title"
+              name="title"
+              type="text"
+              required
+              value={game?.title ?? ""}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="title_id" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              Judul (ID)
+            </label>
+            <input
+              id="title_id"
+              name="title_id"
+              type="text"
+              value={game?.title_id ?? ""}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="slug" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              Slug URL *
+            </label>
+            <input
+              id="slug"
+              name="slug"
+              type="text"
+              required
+              pattern="[a-z0-9-]+"
+              value={game?.slug ?? ""}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-sm focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="genre" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              Genre *
+            </label>
+            <input
+              id="genre"
+              name="genre"
+              type="text"
+              required
+              value={game?.genre ?? "Action"}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="description" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            Deskripsi Markdown (EN) *
+          </label>
+          <textarea
+            id="description"
+            name="description"
+            rows="6"
+            required
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs leading-relaxed focus:border-[var(--accent)] focus:outline-none"
+          >{game?.description ?? ""}</textarea>
+        </div>
+
+        <div>
+          <label for="description_id" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            Deskripsi Markdown (ID)
+          </label>
+          <textarea
+            id="description_id"
+            name="description_id"
+            rows="5"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs leading-relaxed focus:border-[var(--accent)] focus:outline-none"
+          >{game?.description_id ?? ""}</textarea>
+        </div>
+      </div>
+
+      <div class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+        <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+          Playback, Embed & Keamanan Sandbox
+        </h2>
+
+        <label class="flex items-center gap-2.5 text-sm cursor-pointer">
+          <input
+            type="checkbox"
+            name="embed_enabled"
+            value="true"
+            checked={game?.embed_enabled ?? false}
+            class="h-4 w-4 accent-[var(--accent)]"
+          />
+          <span>Aktifkan Embedded Player (iframe allowlist)</span>
+        </label>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="embed_provider" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              Provider Embed (Allowlist)
+            </label>
+            <select
+              id="embed_provider"
+              name="embed_provider"
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+            >
+              <option value="">-- Pilih Provider --</option>
+              <option value="itch.io" selected={game?.embed_provider === "itch.io"}>itch.io</option>
+              <option value="play.unity.com" selected={game?.embed_provider === "play.unity.com"}>play.unity.com</option>
+              <option value="codepen.io" selected={game?.embed_provider === "codepen.io"}>codepen.io</option>
+            </select>
+          </div>
+          <div>
+            <label for="embed_url" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              Embed URL (HTTPS)
+            </label>
+            <input
+              id="embed_url"
+              name="embed_url"
+              type="url"
+              value={game?.embed_url ?? ""}
+              placeholder="https://itch.io/embed/..."
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <p class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+            Izin Sandbox Iframe (Minimum)
+          </p>
+          <div class="flex flex-wrap gap-4">
+            {ALLOWED_SANDBOX_PERMISSIONS.map((perm) => (
+              <label class="flex items-center gap-2 font-mono text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="sandbox_permissions"
+                  value={perm}
+                  checked={activeSandbox.has(perm)}
+                  class="h-4 w-4 accent-[var(--accent)]"
+                />
+                <span>{perm}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="external_play_url" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              External Play / Demo URL
+            </label>
+            <input
+              id="external_play_url"
+              name="external_play_url"
+              type="url"
+              value={game?.external_play_url ?? ""}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="repository_url" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              Repository URL
+            </label>
+            <input
+              id="repository_url"
+              name="repository_url"
+              type="url"
+              value={game?.repository_url ?? ""}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+        <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+          Cover & Screenshots
+        </h2>
+
+        <div>
+          <label for="cover_url" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            Cover URL
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <input
+              id="cover_url"
+              name="cover_url"
+              type="url"
+              value={game?.cover_url ?? ""}
+              class="flex-1 min-w-[200px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+            />
+            <label class="cursor-pointer border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs uppercase tracking-wider hover:border-[var(--accent)]">
+              Upload Cover
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" class="hidden" data-upload-target="cover_url" data-upload-folder="games" />
+            </label>
+          </div>
+          <p class="mt-1 font-mono text-[11px] text-[var(--text-secondary)]" data-upload-status></p>
+        </div>
+
+        <div>
+          <label for="screenshot_urls" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            Screenshot URLs (satu URL per baris)
+          </label>
+          <textarea
+            id="screenshot_urls"
+            name="screenshot_urls"
+            rows="3"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs focus:border-[var(--accent)] focus:outline-none"
+          >{screenshotsText}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-5">
+      <div class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+        <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+          Status & Publikasi
+        </h2>
+
+        <div>
+          <label for="publication_status" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            Status Publikasi
+          </label>
+          <select
+            id="publication_status"
+            name="publication_status"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+          >
+            <option value="draft" selected={game?.publication_status === "draft"}>Draft</option>
+            <option value="published" selected={game?.publication_status === "published"}>Dipublikasikan</option>
+            <option value="archived" selected={game?.publication_status === "archived"}>Diarsipkan</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="game_status" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            Status Pengembangan
+          </label>
+          <select
+            id="game_status"
+            name="game_status"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+          >
+            <option value="prototype" selected={game?.game_status === "prototype"}>Prototype</option>
+            <option value="in_development" selected={game?.game_status === "in_development"}>In Development</option>
+            <option value="playable" selected={game?.game_status === "playable"}>Playable</option>
+            <option value="released" selected={game?.game_status === "released"}>Released</option>
+            <option value="archived" selected={game?.game_status === "archived"}>Archived</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="game_type" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            Platform / Tipe
+          </label>
+          <select
+            id="game_type"
+            name="game_type"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+          >
+            <option value="web" selected={game?.game_type === "web"}>Web</option>
+            <option value="desktop" selected={game?.game_type === "desktop"}>Desktop</option>
+            <option value="mobile" selected={game?.game_type === "mobile"}>Mobile</option>
+            <option value="hybrid" selected={game?.game_type === "hybrid"}>Hybrid</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sort_order" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            Urutan Tampil
+          </label>
+          <input
+            id="sort_order"
+            name="sort_order"
+            type="number"
+            min="0"
+            value={game?.sort_order ?? 0}
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
+          />
+        </div>
+
+        <label class="flex items-center gap-2.5 pt-2 text-sm cursor-pointer">
+          <input
+            type="checkbox"
+            name="is_featured"
+            value="true"
+            checked={game?.is_featured ?? false}
+            class="h-4 w-4 accent-[var(--accent)]"
+          />
+          <span>Tampilkan sebagai Featured Game</span>
+        </label>
+      </div>
+
+      <div class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
+        <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+          Teknologi / Engine
+        </h2>
+        <div class="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+          {technologies.map((tech) => (
+            <label class="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                name="technology_ids"
+                value={tech.id}
+                checked={selectedTechIds.has(tech.id)}
+                class="h-4 w-4 accent-[var(--accent)]"
+              />
+              <span>{tech.name}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="w-full bg-[var(--accent)] px-4 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] transition hover:opacity-90 cursor-pointer"
+      >
+        {game ? "Simpan Perubahan" : "Buat Game"}
+      </button>
+    </div>
+  </div>
+</form>
+
+<script is:inline>
+  document.querySelectorAll("input[data-upload-target]").forEach((input) => {
+    input.addEventListener("change", async (event) => {
+      const target = event.target;
+      const file = target.files && target.files[0];
+      if (!file) return;
+      const targetId = target.getAttribute("data-upload-target");
+      const folder = target.getAttribute("data-upload-folder") || "games";
+      const statusEl = target.closest("div")?.parentElement?.querySelector("[data-upload-status]");
+      if (statusEl) statusEl.textContent = "Mengunggah...";
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("bucket", "portfolio-public");
+      formData.append("folder", folder);
+
+      try {
+        const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          if (statusEl) statusEl.textContent = "Gagal: " + (data.error || "Upload error");
+          return;
+        }
+        const urlInput = document.getElementById(targetId);
+        if (urlInput && data.public_url) {
+          urlInput.value = data.public_url;
+        }
+        if (statusEl) statusEl.textContent = "Berhasil diunggah.";
+      } catch {
+        if (statusEl) statusEl.textContent = "Gagal terhubung ke server.";
+      }
+    });
+  });
+</script>

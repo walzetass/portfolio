@@ -1,0 +1,113 @@
+---
+import "@/styles/global.css";
+import { getAdminUser } from "@/lib/supabase/auth";
+
+const existingAdmin = await getAdminUser(Astro.cookies, Astro.request);
+if (existingAdmin) {
+  return Astro.redirect("/admin");
+}
+
+const errorParam = Astro.url.searchParams.get("error");
+const errorMessage =
+  errorParam === "invalid"
+    ? "Email atau kata sandi salah."
+    : errorParam === "unauthorized"
+      ? "Akun ini tidak memiliki izin akses owner."
+      : errorParam === "missing"
+        ? "Email dan kata sandi wajib diisi."
+        : null;
+
+const t = {
+  title: "Masuk ke Admin CMS",
+  subtitle: "Kelola konten portofolio, project, dan Games Lab.",
+  email: "Email Admin",
+  password: "Kata Sandi",
+  submit: "Masuk",
+};
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{t.title} | Admin CMS</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem("theme");
+        if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch {}
+    </script>
+  </head>
+  <body class="min-h-screen bg-[var(--bg)] text-[var(--text-primary)] flex items-center justify-center p-4">
+    <div class="w-full max-w-md border border-[var(--border)] bg-[var(--surface)] p-8">
+      <div class="mb-6">
+        <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+          Personal Developer Platform
+        </p>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight">{t.title}</h1>
+        <p class="mt-1 text-sm text-[var(--text-secondary)]">{t.subtitle}</p>
+      </div>
+
+      {errorMessage && (
+        <div
+          role="alert"
+          class="mb-5 border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400"
+        >
+          {errorMessage}
+        </div>
+      )}
+
+      <form method="POST" action="/api/admin/login" class="space-y-4">
+        <div>
+          <label for="email" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            {t.email}
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="admin@ihwal.dev"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm focus:border-[var(--accent)] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="password" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            {t.password}
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm focus:border-[var(--accent)] focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full bg-[var(--accent)] px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] transition hover:opacity-90 cursor-pointer"
+        >
+          {t.submit}
+        </button>
+      </form>
+
+      <div class="mt-6 border-t border-[var(--border)] pt-4 flex items-center justify-between text-xs text-[var(--text-secondary)]">
+        <a href="/" class="hover:text-[var(--text-primary)] underline underline-offset-4">
+          ← Kembali ke Portfolio
+        </a>
+        <span class="font-mono">Astro SSR</span>
+      </div>
+    </div>
+  </body>
+</html>

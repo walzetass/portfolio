@@ -1,0 +1,131 @@
+---
+import "@/styles/global.css";
+import { adminDictionary } from "@/lib/i18n/dictionaries";
+
+interface Props {
+  title?: string;
+  userEmail?: string;
+}
+
+const { title = "Admin CMS", userEmail = "owner" } = Astro.props;
+const pathname = Astro.url.pathname;
+const t = adminDictionary.id.nav;
+
+const navItems = [
+  { href: "/admin", label: t.overview, exact: true },
+  { href: "/admin/projects", label: t.projects },
+  { href: "/admin/games", label: t.games },
+  { href: "/admin/skills", label: t.skills },
+  { href: "/admin/experience", label: t.experience },
+  { href: "/admin/certificates", label: t.certificates },
+  { href: "/admin/about", label: t.about },
+  { href: "/admin/media", label: t.media },
+  { href: "/admin/messages", label: t.messages },
+  { href: "/admin/settings", label: t.settings },
+];
+
+const isActive = (href: string, exact?: boolean) =>
+  exact ? pathname === href : pathname.startsWith(href);
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} | Admin CMS</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      (function () {
+        try {
+          var stored = localStorage.getItem("theme");
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (stored === "dark" || (!stored && prefersDark)) {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-screen flex-col bg-background text-foreground antialiased lg:flex-row">
+    <aside class="w-full shrink-0 border-b border-border bg-surface lg:w-64 lg:border-b-0 lg:border-r">
+      <div class="flex h-full flex-col justify-between p-4">
+        <div class="space-y-6">
+          <div class="flex items-center justify-between border-b border-border pb-4">
+            <a href="/admin" class="flex items-center gap-2 font-mono text-sm font-semibold">
+              <span class="h-2.5 w-2.5 rounded-xs bg-accent"></span>
+              <span>Admin CMS</span>
+            </a>
+            <button
+              id="admin-theme-btn"
+              type="button"
+              aria-label="Toggle theme"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-xs"
+            >
+              ◐
+            </button>
+          </div>
+
+          <nav aria-label="Navigasi Admin" class="flex flex-wrap gap-1 lg:flex-col">
+            {
+              navItems.map((item) => (
+                <a
+                  href={item.href}
+                  class:list={[
+                    "rounded-md px-3 py-2 text-sm transition-colors",
+                    isActive(item.href, item.exact)
+                      ? "bg-background font-medium text-foreground"
+                      : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                  ]}
+                >
+                  {item.label}
+                </a>
+              ))
+            }
+          </nav>
+        </div>
+
+        <div class="mt-6 space-y-3 border-t border-border pt-4">
+          <a
+            href="/"
+            target="_blank"
+            class="flex items-center justify-between rounded-md border border-border bg-background px-3 py-2 font-mono text-xs text-foreground hover:border-foreground/40"
+          >
+            <span>Lihat Situs Publik</span>
+            <span>↗</span>
+          </a>
+          <div class="truncate px-1 font-mono text-[11px] text-muted-foreground">
+            {userEmail}
+          </div>
+          <form method="POST" action="/api/admin/logout">
+            <button
+              type="submit"
+              class="w-full rounded-md border border-border px-3 py-2 text-left font-mono text-xs font-medium text-foreground transition-colors hover:border-red-500/40 hover:text-red-600 dark:hover:text-red-400"
+            >
+              {t.logout}
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-10">
+      <div class="mx-auto max-w-6xl">
+        <slot />
+      </div>
+    </main>
+
+    <script is:inline>
+      var btn = document.getElementById("admin-theme-btn");
+      if (btn) {
+        btn.addEventListener("click", function () {
+          var isDark = document.documentElement.classList.toggle("dark");
+          localStorage.setItem("theme", isDark ? "dark" : "light");
+        });
+      }
+    </script>
+  </body>
+</html>

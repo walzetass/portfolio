@@ -1,0 +1,216 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import {
+  getPublicLocale,
+  getPublicProfile,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+} from "@/lib/queries/public";
+import { publicDictionary } from "@/lib/i18n/dictionaries";
+
+const locale = getPublicLocale(Astro.cookies);
+const t = publicDictionary[locale].contact;
+
+const [settings, socialLinks, profile] = await Promise.all([
+  getPublicSiteSettings(Astro.cookies, Astro.request),
+  getPublicSocialLinks(Astro.cookies, Astro.request),
+  getPublicProfile(Astro.cookies, Astro.request),
+]);
+---
+
+<PublicLayout title={t.title} settings={settings} socialLinks={socialLinks} locale={locale}>
+  <div class="space-y-10">
+    <Breadcrumbs
+      items={[
+        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
+        { label: t.title },
+      ]}
+    />
+
+    <header class="space-y-2 border-b border-border pb-6">
+      <span class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        {locale === "id" ? "HUBUNGI SAYA" : "GET IN TOUCH"}
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{t.title}</h1>
+      <p class="max-w-2xl text-sm text-muted-foreground">{t.subtitle}</p>
+    </header>
+
+    <div class="grid gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <form
+          id="contact-form"
+          class="space-y-5 rounded-lg border border-border bg-surface p-6"
+        >
+          <div class="hidden" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="space-y-1.5">
+              <label for="contact-name" class="block font-mono text-xs uppercase tracking-wider text-foreground">
+                {t.nameLabel}
+              </label>
+              <input
+                id="contact-name"
+                name="name"
+                type="text"
+                required
+                minlength="2"
+                class="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="contact-email" class="block font-mono text-xs uppercase tracking-wider text-foreground">
+                {t.emailLabel}
+              </label>
+              <input
+                id="contact-email"
+                name="email"
+                type="email"
+                required
+                class="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="contact-subject" class="block font-mono text-xs uppercase tracking-wider text-foreground">
+              {t.subjectLabel}
+            </label>
+            <input
+              id="contact-subject"
+              name="subject"
+              type="text"
+              required
+              minlength="3"
+              class="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="contact-message" class="block font-mono text-xs uppercase tracking-wider text-foreground">
+              {t.messageLabel}
+            </label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows="5"
+              required
+              minlength="10"
+              class="w-full rounded-md border border-border bg-background p-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            ></textarea>
+          </div>
+
+          <div id="contact-feedback" class="hidden rounded-md px-3 py-2 text-xs"></div>
+
+          <button
+            id="contact-submit"
+            type="submit"
+            class="inline-flex h-10 items-center rounded-md bg-accent px-5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground transition-opacity hover:opacity-90"
+          >
+            {t.sendButton}
+          </button>
+        </form>
+      </div>
+
+      <aside class="space-y-6 lg:col-span-5">
+        {profile?.email_public && profile.contact_email ? (
+          <div class="rounded-lg border border-border bg-surface p-6">
+            <h2 class="mb-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">Email</h2>
+            <a
+              href={`mailto:${profile.contact_email}`}
+              class="text-sm font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-accent"
+            >
+              {profile.contact_email}
+            </a>
+          </div>
+        ) : null}
+
+        <div class="rounded-lg border border-border bg-surface p-6">
+          <h2 class="mb-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+            {locale === "id" ? "Tautan Sosial" : "Social Links"}
+          </h2>
+          {socialLinks.length > 0 ? (
+            <ul class="space-y-2.5">
+              {socialLinks.map((link) => (
+                <li>
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-sm text-foreground underline decoration-border underline-offset-4 hover:decoration-accent"
+                  >
+                    {link.label} ↗
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="text-sm text-muted-foreground">Use the contact form to send a direct message.</p>
+          )}
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script
+    is:inline
+    define:vars={{
+      successMsg: t.success,
+      rateLimitMsg: t.rateLimited,
+      sendingLabel: t.sending,
+      sendLabel: t.sendButton,
+    }}
+  >
+    var form = document.getElementById("contact-form");
+    var feedback = document.getElementById("contact-feedback");
+    var submitBtn = document.getElementById("contact-submit");
+
+    if (form && feedback && submitBtn) {
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        submitBtn.textContent = sendingLabel;
+        feedback.className = "hidden";
+
+        var fd = new FormData(form);
+        var payload = {
+          name: fd.get("name"),
+          email: fd.get("email"),
+          subject: fd.get("subject"),
+          message: fd.get("message"),
+          website: fd.get("website") || "",
+        };
+
+        try {
+          var res = await fetch("/api/contact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (res.status === 429) {
+            feedback.textContent = rateLimitMsg;
+            feedback.className = "rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400";
+          } else if (!res.ok) {
+            var data = await res.json().catch(function () { return {}; });
+            feedback.textContent = data.error || "Failed to send message.";
+            feedback.className = "rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400";
+          } else {
+            feedback.textContent = successMsg;
+            feedback.className = "rounded-md border border-accent bg-accent/20 px-3 py-2 text-xs text-foreground";
+            form.reset();
+          }
+        } catch (err) {
+          feedback.textContent = "Network error.";
+          feedback.className = "rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400";
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = sendLabel;
+        }
+      });
+    }
+  </script>
+</PublicLayout>

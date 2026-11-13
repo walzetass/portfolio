@@ -1,18 +1,17 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import type { AstroCookies } from "astro";
 import type { User } from "@supabase/supabase-js";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 export interface AuthenticatedAdmin {
   user: User;
   role: "owner";
 }
 
-/**
- * Verifies the current Supabase Auth session and checks `admin_users` role.
- * Returns null if unauthenticated or not an authorized admin.
- */
-export async function getAdminUser(): Promise<AuthenticatedAdmin | null> {
-  const supabase = await createClient();
+export async function getAdminUser(
+  cookies: AstroCookies,
+  request: Request
+): Promise<AuthenticatedAdmin | null> {
+  const supabase = createServerSupabase(cookies, request);
   const {
     data: { user },
     error: authError,
@@ -33,15 +32,4 @@ export async function getAdminUser(): Promise<AuthenticatedAdmin | null> {
   }
 
   return { user, role: "owner" };
-}
-
-/**
- * Server-side guard for all Admin pages & Server Actions.
- */
-export async function requireAdmin(): Promise<AuthenticatedAdmin> {
-  const admin = await getAdminUser();
-  if (!admin) {
-    redirect("/admin/login");
-  }
-  return admin;
 }

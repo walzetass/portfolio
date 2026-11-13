@@ -1,0 +1,102 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import GameCard from "@/components/astro/GameCard.astro";
+import {
+  getAllTechnologies,
+  getPublicLocale,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+  getPublishedGames,
+} from "@/lib/queries/public";
+import { publicDictionary } from "@/lib/i18n/dictionaries";
+
+const search = Astro.url.searchParams.get("search") ?? "";
+const genre = Astro.url.searchParams.get("genre") ?? "all";
+const technology = Astro.url.searchParams.get("technology") ?? "all";
+const status = Astro.url.searchParams.get("status") ?? "all";
+
+const locale = getPublicLocale(Astro.cookies);
+const t = publicDictionary[locale].games;
+
+const [settings, socialLinks, games, technologies] = await Promise.all([
+  getPublicSiteSettings(Astro.cookies, Astro.request),
+  getPublicSocialLinks(Astro.cookies, Astro.request),
+  getPublishedGames(Astro.cookies, Astro.request, {
+    search,
+    genre,
+    technology,
+    status,
+  }),
+  getAllTechnologies(Astro.cookies, Astro.request),
+]);
+
+const genres = Array.from(new Set(games.map((g) => g.genre).filter(Boolean)));
+const genreOptions = genres.length > 0 ? genres : ["arcade", "puzzle", "platformer", "strategy"];
+---
+
+<PublicLayout title={t.title} settings={settings} socialLinks={socialLinks} locale={locale}>
+  <div class="space-y-8">
+    <Breadcrumbs
+      items={[
+        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
+        { label: t.title },
+      ]}
+    />
+
+    <header class="rounded-lg border border-border bg-surface p-6 sm:p-8">
+      <div class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        INTERACTIVE LAB
+      </div>
+      <h1 class="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        {t.title}
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t.subtitle}</p>
+    </header>
+
+    <form method="GET" class="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <input
+        type="search"
+        name="search"
+        value={search}
+        placeholder={t.searchPlaceholder}
+        class="h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground"
+      />
+      <select name="genre" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
+        <option value="all">{locale === "id" ? "Semua genre" : "All genres"}</option>
+        {genreOptions.map((g) => (
+          <option value={g} selected={genre === g}>{g}</option>
+        ))}
+      </select>
+      <select name="technology" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
+        <option value="all">{locale === "id" ? "Semua teknologi" : "All technologies"}</option>
+        {technologies.map((tech) => (
+          <option value={tech.slug} selected={technology === tech.slug}>{tech.name}</option>
+        ))}
+      </select>
+      <select name="status" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
+        <option value="all">{locale === "id" ? "Semua status" : "All statuses"}</option>
+        <option value="playable" selected={status === "playable"}>Playable</option>
+        <option value="released" selected={status === "released"}>Released</option>
+        <option value="prototype" selected={status === "prototype"}>Prototype</option>
+        <option value="in_development" selected={status === "in_development"}>In Development</option>
+      </select>
+    </form>
+
+    {
+      games.length === 0 ? (
+        <div class="rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted-foreground">
+          {t.empty}
+        </div>
+      ) : (
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {games.map((game, idx) => (
+            <div data-reveal data-delay={String((idx % 3) * 80)}>
+              <GameCard game={game} locale={locale} />
+            </div>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</PublicLayout>

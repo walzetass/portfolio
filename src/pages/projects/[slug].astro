@@ -1,0 +1,145 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import {
+  getPublicLocale,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+  getPublishedProjectBySlug,
+} from "@/lib/queries/public";
+import { publicDictionary } from "@/lib/i18n/dictionaries";
+import { renderSafeMarkdown } from "@/lib/markdown";
+import { getLocalizedField } from "@/lib/utils";
+
+const { slug } = Astro.params;
+const locale = getPublicLocale(Astro.cookies);
+const t = publicDictionary[locale].projects;
+
+const [settings, socialLinks, project] = await Promise.all([
+  getPublicSiteSettings(Astro.cookies, Astro.request),
+  getPublicSocialLinks(Astro.cookies, Astro.request),
+  slug ? getPublishedProjectBySlug(Astro.cookies, Astro.request, slug) : Promise.resolve(null),
+]);
+
+if (!project) {
+  return Astro.redirect("/projects");
+}
+
+const title = getLocalizedField(project, "title", locale);
+const shortDesc = getLocalizedField(project, "short_description", locale);
+const htmlDesc = await renderSafeMarkdown(getLocalizedField(project, "description", locale));
+---
+
+<PublicLayout
+  title={project.seo_title || title}
+  description={project.seo_description || shortDesc}
+  ogImage={project.cover_url ?? undefined}
+  settings={settings}
+  socialLinks={socialLinks}
+  locale={locale}
+>
+  <article class="space-y-10">
+    <Breadcrumbs
+      items={[
+        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
+        { label: t.title, href: "/projects" },
+        { label: title },
+      ]}
+    />
+
+    <header class="space-y-4 border-b border-border pb-8">
+      <div class="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+        <span>{project.category}</span>
+        <span>/</span>
+        <span>{project.project_status.replace("_", " ")}</span>
+        {project.start_date ? (
+          <>
+            <span>/</span>
+            <span>
+              {project.start_date}
+              {project.completion_date ? ` — ${project.completion_date}` : ""}
+            </span>
+          </>
+        ) : null}
+      </div>
+
+      <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        {title}
+      </h1>
+      <p class="max-w-3xl text-base leading-relaxed text-muted-foreground">{shortDesc}</p>
+
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        {project.demo_url ? (
+          <a
+            href={project.demo_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex h-10 items-center rounded-md bg-accent px-4 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground"
+          >
+            {t.liveDemo} ↗
+          </a>
+        ) : null}
+        {project.github_url ? (
+          <a
+            href={project.github_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex h-10 items-center rounded-md border border-border bg-surface px-4 font-mono text-xs font-medium uppercase tracking-wider text-foreground"
+          >
+            {t.sourceCode} ↗
+          </a>
+        ) : null}
+      </div>
+    </header>
+
+    {project.cover_url ? (
+      <button
+        type="button"
+        data-lightbox-src={project.cover_url}
+        data-lightbox-alt={title}
+        class="block w-full overflow-hidden rounded-lg border border-border bg-surface"
+      >
+        <img src={project.cover_url} alt={title} class="max-h-[520px] w-full object-cover" />
+      </button>
+    ) : null}
+
+    <div class="grid gap-10 lg:grid-cols-12">
+      <div class="prose-editorial lg:col-span-8" set:html={htmlDesc} />
+
+      <aside class="space-y-6 lg:col-span-4">
+        {project.technologies && project.technologies.length > 0 ? (
+          <div class="rounded-lg border border-border bg-surface p-5">
+            <h2 class="mb-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              {t.technologies}
+            </h2>
+            <div class="flex flex-wrap gap-1.5">
+              {project.technologies.map((tech) => (
+                <span class="inline-flex items-center rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
+                  {tech.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </aside>
+    </div>
+
+    {project.project_images && project.project_images.length > 0 ? (
+      <section class="space-y-4 border-t border-border pt-8">
+        <h2 class="font-mono text-xs uppercase tracking-widest text-muted-foreground">Gallery</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          {project.project_images.map((img) => (
+            <button
+              type="button"
+              data-lightbox-src={img.image_url}
+              data-lightbox-alt={img.alt_text || title}
+              class="block overflow-hidden rounded-lg border border-border bg-surface"
+            >
+              <img src={img.image_url} alt={img.alt_text || title} loading="lazy" class="aspect-video w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      </section>
+    ) : null}
+  </article>
+</PublicLayout>

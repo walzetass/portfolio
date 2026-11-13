@@ -1,0 +1,117 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminContactMessages } from "@/lib/queries/admin";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+let notice: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const action = String(formData.get("_action") ?? "");
+  const id = String(formData.get("id") ?? "");
+  const supabase = createAdminClient();
+
+  if (id && action === "mark_read") {
+    await supabase.from("contact_messages").update({ is_read: true }).eq("id", id);
+    notice = "Pesan ditandai sudah dibaca.";
+  } else if (id && action === "archive") {
+    await supabase.from("contact_messages").update({ is_archived: true }).eq("id", id);
+    notice = "Pesan diarsipkan.";
+  } else if (id && action === "delete") {
+    await supabase.from("contact_messages").delete().eq("id", id);
+    notice = "Pesan dihapus permanen.";
+  }
+}
+
+const messages = await getAdminContactMessages();
+---
+
+<AdminLayout title="Kotak Masuk Pesan" userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-6">
+    <div class="border-b border-[var(--border)] pb-5">
+      <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+        Komunikasi
+      </p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight">Pesan Masuk</h1>
+    </div>
+
+    {notice && (
+      <div class="border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
+        {notice}
+      </div>
+    )}
+
+    <div class="space-y-4">
+      {messages.length === 0 ? (
+        <p class="text-sm text-[var(--text-secondary)]">Belum ada pesan masuk.</p>
+      ) : (
+        messages.map((msg) => (
+          <article
+            class:list={[
+              "border p-5 space-y-3",
+              !msg.is_read && !msg.is_archived
+                ? "border-[var(--accent)] bg-[var(--surface)]"
+                : "border-[var(--border)] bg-[var(--surface)] opacity-85",
+            ]}
+          >
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  {!msg.is_read && (
+                    <span class="bg-[var(--accent)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#171717]">
+                      Baru
+                    </span>
+                  )}
+                  {msg.is_archived && (
+                    <span class="border border-[var(--border)] px-2 py-0.5 font-mono text-[10px] uppercase">
+                      Diarsipkan
+                    </span>
+                  )}
+                  <h2 class="font-semibold">{msg.subject}</h2>
+                </div>
+                <p class="mt-1 font-mono text-xs text-[var(--text-secondary)]">
+                  Dari: {msg.name} &lt;{msg.email}&gt; · {new Date(msg.created_at).toLocaleString("id-ID")}
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                {!msg.is_read && (
+                  <form method="POST">
+                    <input type="hidden" name="_action" value="mark_read" />
+                    <input type="hidden" name="id" value={msg.id} />
+                    <button type="submit" class="font-mono text-xs underline underline-offset-4 cursor-pointer">
+                      Tandai Dibaca
+                    </button>
+                  </form>
+                )}
+                {!msg.is_archived && (
+                  <form method="POST">
+                    <input type="hidden" name="_action" value="archive" />
+                    <input type="hidden" name="id" value={msg.id} />
+                    <button type="submit" class="font-mono text-xs underline underline-offset-4 cursor-pointer">
+                      Arsipkan
+                    </button>
+                  </form>
+                )}
+                <form method="POST" onsubmit="return confirm('Hapus pesan ini permanen?');">
+                  <input type="hidden" name="_action" value="delete" />
+                  <input type="hidden" name="id" value={msg.id} />
+                  <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
+                    Hapus
+                  </button>
+                </form>
+              </div>
+            </div>
+            <p class="whitespace-pre-wrap text-sm leading-relaxed border-t border-[var(--border)] pt-3">
+              {msg.message}
+            </p>
+          </article>
+        ))
+      )}
+    </div>
+  </div>
+</AdminLayout>

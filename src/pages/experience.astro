@@ -1,0 +1,95 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import {
+  getPublicLocale,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+  getPublishedExperiences,
+} from "@/lib/queries/public";
+import { publicDictionary } from "@/lib/i18n/dictionaries";
+import { renderSafeMarkdown } from "@/lib/markdown";
+import { getLocalizedField } from "@/lib/utils";
+
+const locale = getPublicLocale(Astro.cookies);
+const tCommon = publicDictionary[locale].common;
+const [settings, socialLinks, experiences] = await Promise.all([
+  getPublicSiteSettings(Astro.cookies, Astro.request),
+  getPublicSocialLinks(Astro.cookies, Astro.request),
+  getPublishedExperiences(Astro.cookies, Astro.request),
+]);
+
+const rendered = await Promise.all(
+  experiences.map(async (exp) => ({
+    ...exp,
+    localizedPosition: getLocalizedField(exp, "position", locale),
+    htmlDescription: await renderSafeMarkdown(getLocalizedField(exp, "description", locale)),
+  }))
+);
+---
+
+<PublicLayout title="Experience" settings={settings} socialLinks={socialLinks} locale={locale}>
+  <div class="space-y-10">
+    <Breadcrumbs
+      items={[
+        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
+        { label: locale === "id" ? "Pengalaman" : "Experience" },
+      ]}
+    />
+
+    <header class="space-y-2 border-b border-border pb-6">
+      <span class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        {locale === "id" ? "PERJALANAN KARIER" : "EXPERIENCE TIMELINE"}
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        {locale === "id" ? "Pengalaman" : "Experience"}
+      </h1>
+    </header>
+
+    {
+      rendered.length === 0 ? (
+        <div class="rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted-foreground">
+          No experience entries published yet.
+        </div>
+      ) : (
+        <div class="space-y-6">
+          {rendered.map((exp, idx) => (
+            <article
+              data-reveal
+              data-delay={String(idx * 70)}
+              class="rounded-lg border border-border bg-surface p-6 transition-colors hover:border-foreground/30"
+            >
+              <div class="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                    <span>{exp.experience_type}</span>
+                    {exp.is_current ? (
+                      <span class="rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-foreground">
+                        {tCommon.present}
+                      </span>
+                    ) : null}
+                  </div>
+                  <h2 class="text-xl font-semibold tracking-tight text-foreground">
+                    {exp.localizedPosition}
+                  </h2>
+                  <p class="text-sm font-medium text-muted-foreground">{exp.organization}</p>
+                </div>
+
+                <div class="space-y-1 font-mono text-xs text-muted-foreground sm:text-right">
+                  <p>
+                    {exp.start_date} — {exp.is_current ? tCommon.present : exp.end_date ?? ""}
+                  </p>
+                  {exp.location ? <p>{exp.location}</p> : null}
+                </div>
+              </div>
+
+              {exp.htmlDescription ? (
+                <div class="prose-editorial pt-4" set:html={exp.htmlDescription} />
+              ) : null}
+            </article>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</PublicLayout>

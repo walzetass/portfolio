@@ -1,0 +1,109 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import {
+  getPublicLocale,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+  getPublishedCertificates,
+} from "@/lib/queries/public";
+import { getLocalizedField } from "@/lib/utils";
+
+const search = Astro.url.searchParams.get("search") ?? "";
+const locale = getPublicLocale(Astro.cookies);
+const [settings, socialLinks, certificates] = await Promise.all([
+  getPublicSiteSettings(Astro.cookies, Astro.request),
+  getPublicSocialLinks(Astro.cookies, Astro.request),
+  getPublishedCertificates(Astro.cookies, Astro.request, search),
+]);
+---
+
+<PublicLayout title="Certificates" settings={settings} socialLinks={socialLinks} locale={locale}>
+  <div class="space-y-8">
+    <Breadcrumbs
+      items={[
+        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
+        { label: locale === "id" ? "Sertifikat" : "Certificates" },
+      ]}
+    />
+
+    <header class="space-y-2 border-b border-border pb-6">
+      <span class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        {locale === "id" ? "KREDENSIAL" : "CREDENTIALS"}
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        {locale === "id" ? "Sertifikat" : "Certificates"}
+      </h1>
+    </header>
+
+    <form method="GET" class="max-w-md">
+      <input
+        type="search"
+        name="search"
+        value={search}
+        placeholder={
+          locale === "id" ? "Cari sertifikat atau penerbit..." : "Search certificates or issuers..."
+        }
+        class="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      />
+    </form>
+
+    {
+      certificates.length === 0 ? (
+        <div class="rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted-foreground">
+          No certificates published yet.
+        </div>
+      ) : (
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {certificates.map((cert, idx) => {
+            const title = getLocalizedField(cert, "title", locale);
+            const isPdf = cert.file_url?.toLowerCase().endsWith(".pdf");
+            return (
+              <article
+                data-reveal
+                data-delay={String((idx % 3) * 80)}
+                class="flex flex-col justify-between rounded-lg border border-border bg-surface p-5"
+              >
+                <div class="space-y-4">
+                  {cert.file_url && !isPdf ? (
+                    <button
+                      type="button"
+                      data-lightbox-src={cert.file_url}
+                      data-lightbox-alt={title}
+                      class="block w-full overflow-hidden rounded-md border border-border"
+                    >
+                      <img src={cert.file_url} alt={title} loading="lazy" class="aspect-[4/3] w-full object-cover" />
+                    </button>
+                  ) : null}
+                  <div class="space-y-1.5">
+                    <p class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                      {cert.issuer}
+                    </p>
+                    <h2 class="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
+                    <p class="font-mono text-xs text-muted-foreground">Issued {cert.issue_date}</p>
+                    {cert.credential_id ? (
+                      <p class="font-mono text-[11px] text-muted-foreground">ID: {cert.credential_id}</p>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div class="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-3 font-mono text-xs">
+                  {cert.credential_url ? (
+                    <a href={cert.credential_url} target="_blank" rel="noopener noreferrer" class="underline decoration-border underline-offset-4 hover:decoration-accent">
+                      Verify ↗
+                    </a>
+                  ) : null}
+                  {cert.file_url && isPdf ? (
+                    <a href={cert.file_url} target="_blank" rel="noopener noreferrer" class="underline decoration-border underline-offset-4 hover:decoration-accent">
+                      PDF ↗
+                    </a>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )
+    }
+  </div>
+</PublicLayout>

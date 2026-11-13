@@ -1,0 +1,127 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import AdminProjectForm from "@/components/astro/AdminProjectForm.astro";
+import { getAdminProjectById, getAllTechnologies } from "@/lib/queries/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { projectSchema } from "@/lib/validations/schemas";
+import { slugify } from "@/lib/utils";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+const id = Astro.params.id ?? "";
+let errorMessage: string | null = null;
+let successMessage: string | null =
+  Astro.url.searchParams.get("saved") === "1" ? "Project berhasil disimpan." : null;
+
+if (Astro.request.method === "POST" && id) {
+  const formData = await Astro.request.formData();
+  const title = String(formData.get("title") ?? "").trim();
+  const rawSlug = String(formData.get("slug") ?? "").trim() || slugify(title);
+
+  const parsed = projectSchema.safeParse({
+    title,
+    title_id: formData.get("title_id")?.toString() ?? null,
+    slug: rawSlug,
+    short_description: formData.get("short_description")?.toString() ?? "",
+    short_description_id: formData.get("short_description_id")?.toString() ?? null,
+    description: formData.get("description")?.toString() ?? "",
+    description_id: formData.get("description_id")?.toString() ?? null,
+    cover_url: formData.get("cover_url")?.toString() ?? null,
+    category: formData.get("category")?.toString() ?? "",
+    project_status: formData.get("project_status")?.toString() ?? "in_progress",
+    github_url: formData.get("github_url")?.toString() ?? null,
+    demo_url: formData.get("demo_url")?.toString() ?? null,
+    start_date: formData.get("start_date")?.toString() ?? null,
+    completion_date: formData.get("completion_date")?.toString() ?? null,
+    is_featured: formData.get("is_featured") === "true",
+    publication_status: formData.get("publication_status")?.toString() ?? "draft",
+    sort_order: formData.get("sort_order")?.toString() ?? "0",
+  });
+
+  if (!parsed.success) {
+    errorMessage = parsed.error.issues[0]?.message ?? "Data tidak valid.";
+  } else {
+    const supabase = createAdminClient();
+    const { error } = await supabase
+      .from("projects")
+      .update({
+        ...parsed.data,
+        published_at:
+          parsed.data.publication_status === "published"
+            ? new Date().toISOString()
+            : null,
+      })
+      .eq("id", id);
+
+    if (error) {
+      errorMessage = error.message;
+    } else {
+      await supabase.from("project_technologies").delete().eq("project_id", id);
+      const techIds = formData.getAll("technology_ids").map(String).filter(Boolean);
+      if (techIds.length > 0) {
+        await supabase.from("project_technologies").insert(
+          techIds.map((techId) => ({ project_id: id, technology_id: techId }))
+        );
+      }
+
+      await supabase.from("project_images").delete().eq("project_id", id);
+      const galleryUrls = String(formData.get("gallery_urls") ?? "")
+        .split(/\r?\n/)
+        .map((u) => u.trim())
+        .filter(Boolean);
+      if (galleryUrls.length > 0) {
+        await supabase.from("project_images").insert(
+          galleryUrls.map((url, idx) => ({
+            project_id: id,
+            image_url: url,
+            alt_text: parsed.data.title,
+            sort_order: idx,
+          }))
+        );
+      }
+
+      successMessage = "Perubahan project berhasil disimpan.";
+    }
+  }
+}
+
+const [project, technologies] = await Promise.all([
+  getAdminProjectById(id),
+  getAllTechnologies(),
+]);
+
+if (!project) {
+  return Astro.redirect("/admin/projects");
+}
+---
+
+<AdminLayout title={`Edit: ${project.title}`} userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+      <div>
+        <a href="/admin/projects" class="font-mono text-xs text-[var(--text-secondary)] hover:underline">
+          ← Kembali ke Daftar Project
+        </a>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight">Edit Project</h1>
+      </div>
+      <a
+        href={`/projects/${project.slug}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="border border-[var(--border)] px-3 py-1.5 font-mono text-xs hover:border-[var(--accent)]"
+      >
+        Lihat Halaman Publik ↗
+      </a>
+    </div>
+
+    <AdminProjectForm
+      project={project}
+      technologies={technologies}
+      errorMessage={errorMessage}
+      successMessage={successMessage}
+    />
+  </div>
+</AdminLayout>

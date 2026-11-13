@@ -1,0 +1,103 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import AdminGameForm from "@/components/astro/AdminGameForm.astro";
+import { getAllTechnologies } from "@/lib/queries/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { gameSchema } from "@/lib/validations/schemas";
+import { slugify } from "@/lib/utils";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+let errorMessage: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const title = String(formData.get("title") ?? "").trim();
+  const rawSlug = String(formData.get("slug") ?? "").trim() || slugify(title);
+  const embedProviderRaw = String(formData.get("embed_provider") ?? "").trim();
+
+  const parsed = gameSchema.safeParse({
+    title,
+    title_id: formData.get("title_id")?.toString() ?? null,
+    slug: rawSlug,
+    description: formData.get("description")?.toString() ?? "",
+    description_id: formData.get("description_id")?.toString() ?? null,
+    genre: formData.get("genre")?.toString() ?? "",
+    cover_url: formData.get("cover_url")?.toString() ?? null,
+    game_status: formData.get("game_status")?.toString() ?? "prototype",
+    game_type: formData.get("game_type")?.toString() ?? "web",
+    embed_enabled: formData.get("embed_enabled") === "true",
+    embed_url: formData.get("embed_url")?.toString() ?? null,
+    embed_provider: embedProviderRaw || null,
+    sandbox_permissions: formData.getAll("sandbox_permissions").map(String),
+    external_play_url: formData.get("external_play_url")?.toString() ?? null,
+    repository_url: formData.get("repository_url")?.toString() ?? null,
+    is_featured: formData.get("is_featured") === "true",
+    publication_status: formData.get("publication_status")?.toString() ?? "draft",
+    sort_order: formData.get("sort_order")?.toString() ?? "0",
+  });
+
+  if (!parsed.success) {
+    errorMessage = parsed.error.issues[0]?.message ?? "Data game tidak valid.";
+  } else {
+    const supabase = createAdminClient();
+    const { data: created, error } = await supabase
+      .from("games")
+      .insert({
+        ...parsed.data,
+        published_at:
+          parsed.data.publication_status === "published"
+            ? new Date().toISOString()
+            : null,
+      })
+      .select("id")
+      .single();
+
+    if (error || !created) {
+      errorMessage = error?.message ?? "Gagal menyimpan game.";
+    } else {
+      const techIds = formData.getAll("technology_ids").map(String).filter(Boolean);
+      if (techIds.length > 0) {
+        await supabase.from("game_technologies").insert(
+          techIds.map((techId) => ({ game_id: created.id, technology_id: techId }))
+        );
+      }
+
+      const screenshotUrls = String(formData.get("screenshot_urls") ?? "")
+        .split(/\r?\n/)
+        .map((u) => u.trim())
+        .filter(Boolean);
+      if (screenshotUrls.length > 0) {
+        await supabase.from("game_images").insert(
+          screenshotUrls.map((url, idx) => ({
+            game_id: created.id,
+            image_url: url,
+            alt_text: parsed.data.title,
+            sort_order: idx,
+          }))
+        );
+      }
+
+      return Astro.redirect(`/admin/games/${created.id}?saved=1`);
+    }
+  }
+}
+
+const technologies = await getAllTechnologies();
+---
+
+<AdminLayout title="Tambah Game" userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-6">
+    <div class="border-b border-[var(--border)] pb-4">
+      <a href="/admin/games" class="font-mono text-xs text-[var(--text-secondary)] hover:underline">
+        ← Kembali ke Games Lab
+      </a>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight">Tambah Game Baru</h1>
+    </div>
+
+    <AdminGameForm technologies={technologies} errorMessage={errorMessage} />
+  </div>
+</AdminLayout>

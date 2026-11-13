@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getEnv } from "@/lib/env";
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -13,7 +14,7 @@ export interface RateLimitResult {
  */
 export function hashClientIdentifier(identifier: string, secret?: string): string {
   const resolvedSecret =
-    secret ?? process.env.RATE_LIMIT_SECRET ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+    secret ?? getEnv("RATE_LIMIT_SECRET") ?? getEnv("SUPABASE_SERVICE_ROLE_KEY");
 
   if (!resolvedSecret) {
     throw new Error("RATE_LIMIT_SECRET is not configured on the server.");

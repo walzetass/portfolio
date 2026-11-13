@@ -1,0 +1,152 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminCertificates } from "@/lib/queries/admin";
+import { certificateSchema } from "@/lib/validations/schemas";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+let notice: string | null = null;
+let errorMessage: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const action = String(formData.get("_action") ?? "create");
+  const supabase = createAdminClient();
+
+  if (action === "delete") {
+    const id = String(formData.get("id") ?? "");
+    if (id) {
+      await supabase.from("certificates").delete().eq("id", id);
+      notice = "Sertifikat dihapus.";
+    }
+  } else {
+    const parsed = certificateSchema.safeParse({
+      title: formData.get("title")?.toString() ?? "",
+      title_id: formData.get("title_id")?.toString() ?? null,
+      issuer: formData.get("issuer")?.toString() ?? "",
+      issue_date: formData.get("issue_date")?.toString() ?? "",
+      credential_id: formData.get("credential_id")?.toString() ?? null,
+      credential_url: formData.get("credential_url")?.toString() ?? null,
+      file_url: formData.get("file_url")?.toString() ?? null,
+      publication_status: formData.get("publication_status")?.toString() ?? "published",
+      sort_order: formData.get("sort_order")?.toString() ?? "0",
+    });
+
+    if (!parsed.success) {
+      errorMessage = parsed.error.issues[0]?.message ?? "Data sertifikat tidak valid.";
+    } else {
+      const { error } = await supabase.from("certificates").insert(parsed.data);
+      if (error) errorMessage = error.message;
+      else notice = "Sertifikat baru ditambahkan.";
+    }
+  }
+}
+
+const certificates = await getAdminCertificates();
+---
+
+<AdminLayout title="Kelola Sertifikat" userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-8">
+    <div class="border-b border-[var(--border)] pb-5">
+      <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+        Kredensial
+      </p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight">Sertifikat</h1>
+    </div>
+
+    {errorMessage && (
+      <div role="alert" class="border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+        {errorMessage}
+      </div>
+    )}
+    {notice && (
+      <div class="border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
+        {notice}
+      </div>
+    )}
+
+    <form method="POST" class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+      <input type="hidden" name="_action" value="create" />
+      <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+        Tambah Sertifikat
+      </h2>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <label for="title" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Judul *
+          </label>
+          <input id="title" name="title" type="text" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="issuer" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Penerbit *
+          </label>
+          <input id="issuer" name="issuer" type="text" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="issue_date" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Tanggal Terbit *
+          </label>
+          <input id="issue_date" name="issue_date" type="date" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="credential_id" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Credential ID
+          </label>
+          <input id="credential_id" name="credential_id" type="text" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="credential_url" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Credential URL
+          </label>
+          <input id="credential_url" name="credential_url" type="url" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="file_url" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            File URL
+          </label>
+          <input id="file_url" name="file_url" type="url" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <select name="publication_status" class="border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs">
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+        </select>
+        <button type="submit" class="bg-[var(--accent)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] cursor-pointer">
+          + Tambah Sertifikat
+        </button>
+      </div>
+    </form>
+
+    <div class="grid gap-4 md:grid-cols-2">
+      {certificates.map((cert) => (
+        <div class="border border-[var(--border)] bg-[var(--surface)] p-5 flex items-start justify-between gap-4">
+          <div>
+            <p class="font-mono text-xs text-[var(--text-secondary)]">
+              {cert.issuer} · {cert.issue_date}
+            </p>
+            <h3 class="mt-1 font-semibold">{cert.title}</h3>
+            {cert.credential_id && (
+              <p class="mt-1 font-mono text-xs text-[var(--text-secondary)]">
+                ID: {cert.credential_id}
+              </p>
+            )}
+          </div>
+          <form method="POST" onsubmit="return confirm('Hapus sertifikat ini?');">
+            <input type="hidden" name="_action" value="delete" />
+            <input type="hidden" name="id" value={cert.id} />
+            <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
+              Hapus
+            </button>
+          </form>
+        </div>
+      ))}
+    </div>
+  </div>
+</AdminLayout>

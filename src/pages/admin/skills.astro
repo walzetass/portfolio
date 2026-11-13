@@ -1,0 +1,172 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminSkills } from "@/lib/queries/admin";
+import { skillSchema } from "@/lib/validations/schemas";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+let notice: string | null = null;
+let errorMessage: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const action = String(formData.get("_action") ?? "create");
+  const supabase = createAdminClient();
+
+  if (action === "delete") {
+    const id = String(formData.get("id") ?? "");
+    if (id) {
+      await supabase.from("skills").delete().eq("id", id);
+      notice = "Skill dihapus.";
+    }
+  } else if (action === "toggle") {
+    const id = String(formData.get("id") ?? "");
+    const nextState = formData.get("next_state") === "true";
+    if (id) {
+      await supabase.from("skills").update({ is_published: nextState }).eq("id", id);
+      notice = "Status skill diperbarui.";
+    }
+  } else {
+    const parsed = skillSchema.safeParse({
+      name: formData.get("name")?.toString() ?? "",
+      category: formData.get("category")?.toString() ?? "programming_languages",
+      proficiency_label: formData.get("proficiency_label")?.toString() ?? null,
+      proficiency_label_id: formData.get("proficiency_label_id")?.toString() ?? null,
+      description: formData.get("description")?.toString() ?? null,
+      sort_order: formData.get("sort_order")?.toString() ?? "0",
+      is_published: formData.get("is_published") === "true",
+    });
+    if (!parsed.success) {
+      errorMessage = parsed.error.issues[0]?.message ?? "Data skill tidak valid.";
+    } else {
+      const { error } = await supabase.from("skills").insert(parsed.data);
+      if (error) errorMessage = error.message;
+      else notice = "Skill baru ditambahkan.";
+    }
+  }
+}
+
+const skills = await getAdminSkills();
+const categories = [
+  { value: "programming_languages", label: "Programming Languages" },
+  { value: "frontend_development", label: "Frontend Development" },
+  { value: "backend_development", label: "Backend Development" },
+  { value: "database", label: "Database" },
+  { value: "mobile_development", label: "Mobile Development" },
+  { value: "ai_automation", label: "AI & Automation" },
+  { value: "tools_infrastructure", label: "Tools & Infrastructure" },
+];
+---
+
+<AdminLayout title="Kelola Skills" userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-8">
+    <div class="border-b border-[var(--border)] pb-5">
+      <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+        Kompetensi
+      </p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight">Skills & Teknologi</h1>
+    </div>
+
+    {errorMessage && (
+      <div role="alert" class="border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+        {errorMessage}
+      </div>
+    )}
+    {notice && (
+      <div class="border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
+        {notice}
+      </div>
+    )}
+
+    <form method="POST" class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+      <input type="hidden" name="_action" value="create" />
+      <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+        Tambah Skill Baru
+      </h2>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label for="name" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Nama *
+          </label>
+          <input id="name" name="name" type="text" required class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="category" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Kategori *
+          </label>
+          <select id="category" name="category" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm">
+            {categories.map((cat) => <option value={cat.value}>{cat.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label for="proficiency_label" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Level (EN)
+          </label>
+          <input id="proficiency_label" name="proficiency_label" type="text" placeholder="Production / Daily" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="sort_order" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Urutan
+          </label>
+          <input id="sort_order" name="sort_order" type="number" min="0" value="0" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" name="is_published" value="true" checked class="h-4 w-4 accent-[var(--accent)]" />
+          <span>Publikasikan langsung</span>
+        </label>
+        <button type="submit" class="bg-[var(--accent)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] cursor-pointer">
+          + Tambah Skill
+        </button>
+      </div>
+    </form>
+
+    <div class="overflow-x-auto border border-[var(--border)] bg-[var(--surface)]">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-[var(--border)] bg-[var(--bg)] font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+          <tr>
+            <th class="px-4 py-3">Nama</th>
+            <th class="px-4 py-3">Kategori</th>
+            <th class="px-4 py-3">Level</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3 text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--border)]">
+          {skills.map((skill) => (
+            <tr>
+              <td class="px-4 py-3 font-medium">{skill.name}</td>
+              <td class="px-4 py-3 font-mono text-xs">{skill.category}</td>
+              <td class="px-4 py-3 text-xs text-[var(--text-secondary)]">{skill.proficiency_label ?? "-"}</td>
+              <td class="px-4 py-3 font-mono text-xs">{skill.is_published ? "Published" : "Hidden"}</td>
+              <td class="px-4 py-3 text-right">
+                <div class="inline-flex items-center gap-3">
+                  <form method="POST">
+                    <input type="hidden" name="_action" value="toggle" />
+                    <input type="hidden" name="id" value={skill.id} />
+                    <input type="hidden" name="next_state" value={skill.is_published ? "false" : "true"} />
+                    <button type="submit" class="font-mono text-xs underline underline-offset-4 cursor-pointer">
+                      {skill.is_published ? "Sembunyikan" : "Publikasikan"}
+                    </button>
+                  </form>
+                  <form method="POST" onsubmit="return confirm('Hapus skill ini?');">
+                    <input type="hidden" name="_action" value="delete" />
+                    <input type="hidden" name="id" value={skill.id} />
+                    <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
+                      Hapus
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</AdminLayout>

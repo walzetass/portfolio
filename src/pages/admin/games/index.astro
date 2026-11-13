@@ -1,0 +1,111 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminGames } from "@/lib/queries/admin";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+let notice: string | null = null;
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const action = String(formData.get("_action") ?? "");
+  const id = String(formData.get("id") ?? "");
+  if (action === "delete" && id) {
+    const supabase = createAdminClient();
+    await supabase.from("games").delete().eq("id", id);
+    notice = "Game berhasil dihapus.";
+  }
+}
+
+const games = await getAdminGames();
+---
+
+<AdminLayout title="Kelola Games Lab" userEmail={admin.user.email ?? "owner"}>
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+          Games Lab
+        </p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">Katalog Game</h1>
+      </div>
+      <a
+        href="/admin/games/new"
+        class="bg-[var(--accent)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] transition hover:opacity-90"
+      >
+        + Tambah Game
+      </a>
+    </div>
+
+    {notice && (
+      <div class="border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
+        {notice}
+      </div>
+    )}
+
+    <div class="overflow-x-auto border border-[var(--border)] bg-[var(--surface)]">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-[var(--border)] bg-[var(--bg)] font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+          <tr>
+            <th class="px-4 py-3">Judul</th>
+            <th class="px-4 py-3">Genre</th>
+            <th class="px-4 py-3">Embed</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3">Publikasi</th>
+            <th class="px-4 py-3 text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--border)]">
+          {games.length === 0 ? (
+            <tr>
+              <td colspan="6" class="px-4 py-8 text-center text-[var(--text-secondary)]">
+                Belum ada game.
+              </td>
+            </tr>
+          ) : (
+            games.map((game) => (
+              <tr class="hover:bg-[var(--bg)]/60">
+                <td class="px-4 py-3">
+                  <a href={`/admin/games/${game.id}`} class="font-medium hover:underline">
+                    {game.title}
+                  </a>
+                  <p class="font-mono text-xs text-[var(--text-secondary)]">/{game.slug}</p>
+                </td>
+                <td class="px-4 py-3 text-xs">{game.genre}</td>
+                <td class="px-4 py-3 font-mono text-xs">
+                  {game.embed_enabled ? game.embed_provider ?? "enabled" : "External"}
+                </td>
+                <td class="px-4 py-3 font-mono text-xs">{game.game_status}</td>
+                <td class="px-4 py-3">
+                  <span class="border border-[var(--border)] px-2 py-0.5 font-mono text-[11px] uppercase">
+                    {game.publication_status}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <div class="inline-flex items-center gap-3">
+                    <a
+                      href={`/admin/games/${game.id}`}
+                      class="font-mono text-xs underline underline-offset-4"
+                    >
+                      Edit
+                    </a>
+                    <form method="POST" onsubmit="return confirm('Hapus game ini?');">
+                      <input type="hidden" name="_action" value="delete" />
+                      <input type="hidden" name="id" value={game.id} />
+                      <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
+                        Hapus
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</AdminLayout>

@@ -1,0 +1,174 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import {
+  getPublicLocale,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+  getPublishedGameBySlug,
+} from "@/lib/queries/public";
+import { publicDictionary } from "@/lib/i18n/dictionaries";
+import { renderSafeMarkdown } from "@/lib/markdown";
+import { getLocalizedField } from "@/lib/utils";
+import { sanitizeSandboxPermissions, validateEmbedUrl } from "@/lib/security/embed";
+
+const { slug } = Astro.params;
+const locale = getPublicLocale(Astro.cookies);
+const t = publicDictionary[locale].games;
+
+const [settings, socialLinks, game] = await Promise.all([
+  getPublicSiteSettings(Astro.cookies, Astro.request),
+  getPublicSocialLinks(Astro.cookies, Astro.request),
+  slug ? getPublishedGameBySlug(Astro.cookies, Astro.request, slug) : Promise.resolve(null),
+]);
+
+if (!game) {
+  return Astro.redirect("/games");
+}
+
+const title = getLocalizedField(game, "title", locale);
+const rawDescription = getLocalizedField(game, "description", locale);
+const htmlDescription = await renderSafeMarkdown(rawDescription);
+
+const embedCheck =
+  game.embed_enabled && game.embed_url
+    ? validateEmbedUrl(game.embed_url, game.embed_provider)
+    : { valid: false };
+const sandboxValue = sanitizeSandboxPermissions(game.sandbox_permissions).join(" ");
+const fallbackUrl = game.external_play_url || (embedCheck.valid ? game.embed_url : null);
+---
+
+<PublicLayout
+  title={game.seo_title || title}
+  description={game.seo_description || rawDescription.slice(0, 160)}
+  ogImage={game.cover_url ?? undefined}
+  settings={settings}
+  socialLinks={socialLinks}
+  locale={locale}
+>
+  <article class="space-y-10">
+    <Breadcrumbs
+      items={[
+        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
+        { label: t.title, href: "/games" },
+        { label: title },
+      ]}
+    />
+
+    <header class="space-y-4 border-b border-border pb-8">
+      <div class="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+        <span class="text-foreground">{game.genre}</span>
+        <span>/</span>
+        <span>{game.game_status.replace("_", " ")}</span>
+        <span>/</span>
+        <span>{game.game_type}</span>
+      </div>
+      <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{title}</h1>
+      {game.repository_url ? (
+        <div class="pt-2">
+          <a
+            href={game.repository_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex h-10 items-center rounded-md border border-border bg-surface px-4 font-mono text-xs font-medium uppercase tracking-wider text-foreground"
+          >
+            Repository ↗
+          </a>
+        </div>
+      ) : null}
+    </header>
+
+    {
+      embedCheck.valid && game.embed_url ? (
+        <section class="space-y-3 rounded-lg border border-border bg-surface p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+            <span class="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-foreground">
+              <span class="h-2 w-2 rounded-full bg-accent"></span>
+              {t.playEmbedded}
+            </span>
+            {fallbackUrl ? (
+              <a
+                href={fallbackUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-mono text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground"
+              >
+                {t.openExternal} ↗
+              </a>
+            ) : null}
+          </div>
+          <div class="relative aspect-video w-full overflow-hidden rounded-md border border-border bg-background">
+            <iframe
+              title={title}
+              src={game.embed_url}
+              sandbox={sandboxValue}
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              allow="fullscreen"
+              class="h-full w-full border-0"
+            ></iframe>
+          </div>
+        </section>
+      ) : game.external_play_url ? (
+        <div class="flex flex-col items-center justify-between gap-4 rounded-lg border border-border bg-surface p-6 sm:flex-row">
+          <div class="space-y-1">
+            <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+              External Playable Build
+            </p>
+            <p class="text-sm text-foreground">{title}</p>
+          </div>
+          <a
+            href={game.external_play_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex h-10 items-center rounded-md bg-accent px-5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground"
+          >
+            {t.openExternal} ↗
+          </a>
+        </div>
+      ) : (
+        <div class="rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted-foreground">
+          {t.unavailable}
+        </div>
+      )
+    }
+
+    <div class="grid gap-10 lg:grid-cols-12">
+      <div class="prose-editorial lg:col-span-8" set:html={htmlDescription} />
+      <aside class="space-y-6 lg:col-span-4">
+        {game.technologies && game.technologies.length > 0 ? (
+          <div class="rounded-lg border border-border bg-surface p-5">
+            <h2 class="mb-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              Tech Stack
+            </h2>
+            <div class="flex flex-wrap gap-1.5">
+              {game.technologies.map((tech) => (
+                <span class="inline-flex items-center rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
+                  {tech.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </aside>
+    </div>
+
+    {game.game_images && game.game_images.length > 0 ? (
+      <section class="space-y-4 border-t border-border pt-8">
+        <h2 class="font-mono text-xs uppercase tracking-widest text-muted-foreground">Screenshots</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          {game.game_images.map((img) => (
+            <button
+              type="button"
+              data-lightbox-src={img.image_url}
+              data-lightbox-alt={img.alt_text || title}
+              class="block overflow-hidden rounded-lg border border-border bg-surface"
+            >
+              <img src={img.image_url} alt={img.alt_text || title} loading="lazy" class="aspect-video w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      </section>
+    ) : null}
+  </article>
+</PublicLayout>

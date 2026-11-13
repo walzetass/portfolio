@@ -1,0 +1,140 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import ProjectCard from "@/components/astro/ProjectCard.astro";
+import {
+  getAllTechnologies,
+  getPublicLocale,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+  getPublishedProjects,
+} from "@/lib/queries/public";
+import { publicDictionary } from "@/lib/i18n/dictionaries";
+
+const search = Astro.url.searchParams.get("search") ?? "";
+const category = Astro.url.searchParams.get("category") ?? "all";
+const technology = Astro.url.searchParams.get("technology") ?? "all";
+const status = Astro.url.searchParams.get("status") ?? "all";
+const pageParam = Number(Astro.url.searchParams.get("page") ?? "1");
+const page = pageParam > 0 ? pageParam : 1;
+
+const locale = getPublicLocale(Astro.cookies);
+const t = publicDictionary[locale].projects;
+const tCommon = publicDictionary[locale].common;
+
+const [settings, socialLinks, result, technologies] = await Promise.all([
+  getPublicSiteSettings(Astro.cookies, Astro.request),
+  getPublicSocialLinks(Astro.cookies, Astro.request),
+  getPublishedProjects(Astro.cookies, Astro.request, {
+    search,
+    category,
+    technology,
+    status,
+    page,
+    pageSize: 9,
+  }),
+  getAllTechnologies(Astro.cookies, Astro.request),
+]);
+
+const categories = Array.from(
+  new Set(result.projects.map((p) => p.category).filter(Boolean))
+);
+const categoryOptions = categories.length > 0 ? categories : ["web", "mobile", "ai", "tools"];
+
+const pageUrl = (p: number) => {
+  const sp = new URLSearchParams(Astro.url.searchParams);
+  sp.set("page", String(p));
+  return `/projects?${sp.toString()}`;
+};
+---
+
+<PublicLayout title={t.title} settings={settings} socialLinks={socialLinks} locale={locale}>
+  <div class="space-y-8">
+    <Breadcrumbs
+      items={[
+        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
+        { label: t.title },
+      ]}
+    />
+
+    <header class="space-y-2 border-b border-border pb-6">
+      <span class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        {locale === "id" ? "KATALOG PROYEK" : "PROJECT CATALOG"}
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        {t.title}
+      </h1>
+      <p class="max-w-2xl text-sm text-muted-foreground">{t.subtitle}</p>
+    </header>
+
+    <form method="GET" class="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <input
+        type="search"
+        name="search"
+        value={search}
+        placeholder={t.searchPlaceholder}
+        class="h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground"
+      />
+      <select name="category" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
+        <option value="all">{t.allCategories}</option>
+        {categoryOptions.map((c) => (
+          <option value={c} selected={category === c}>{c}</option>
+        ))}
+      </select>
+      <select name="technology" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
+        <option value="all">{t.allTechnologies}</option>
+        {technologies.map((tech) => (
+          <option value={tech.slug} selected={technology === tech.slug}>{tech.name}</option>
+        ))}
+      </select>
+      <select name="status" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
+        <option value="all">{t.allStatuses}</option>
+        <option value="completed" selected={status === "completed"}>Completed</option>
+        <option value="in_progress" selected={status === "in_progress"}>In Progress</option>
+        <option value="maintained" selected={status === "maintained"}>Maintained</option>
+      </select>
+    </form>
+
+    {
+      result.projects.length === 0 ? (
+        <div class="rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted-foreground">
+          {t.empty}
+        </div>
+      ) : (
+        <>
+          <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {result.projects.map((project, idx) => (
+              <div data-reveal data-delay={String((idx % 3) * 80)}>
+                <ProjectCard project={project} locale={locale} />
+              </div>
+            ))}
+          </div>
+
+          {result.totalPages > 1 ? (
+            <nav class="mt-10 flex items-center justify-between border-t border-border pt-6 font-mono text-xs">
+              {result.page > 1 ? (
+                <a href={pageUrl(result.page - 1)} class="rounded-md border border-border bg-surface px-3 py-2">
+                  ← {tCommon.previous}
+                </a>
+              ) : (
+                <span class="rounded-md border border-border/50 px-3 py-2 text-muted-foreground opacity-50">
+                  ← {tCommon.previous}
+                </span>
+              )}
+              <span class="text-muted-foreground">{result.page} / {result.totalPages}</span>
+              {result.page < result.totalPages ? (
+                <a href={pageUrl(result.page + 1)} class="rounded-md border border-border bg-surface px-3 py-2">
+                  {tCommon.next} →
+                </a>
+              ) : (
+                <span class="rounded-md border border-border/50 px-3 py-2 text-muted-foreground opacity-50">
+                  {tCommon.next} →
+                </span>
+              )}
+            </nav>
+          ) : null}
+        </>
+      )
+    }
+  </div>
+</PublicLayout>

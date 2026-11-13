@@ -1,0 +1,102 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import {
+  getPublicLocale,
+  getPublicProfile,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+} from "@/lib/queries/public";
+import { renderSafeMarkdown } from "@/lib/markdown";
+import { getLocalizedField } from "@/lib/utils";
+
+const locale = getPublicLocale(Astro.cookies);
+const [settings, socialLinks, profile] = await Promise.all([
+  getPublicSiteSettings(Astro.cookies, Astro.request),
+  getPublicSocialLinks(Astro.cookies, Astro.request),
+  getPublicProfile(Astro.cookies, Astro.request),
+]);
+
+const title = profile ? getLocalizedField(profile, "professional_title", locale) : "";
+const biographyHtml = profile
+  ? await renderSafeMarkdown(getLocalizedField(profile, "biography", locale))
+  : "";
+const education = profile ? getLocalizedField(profile, "education_summary", locale) : "";
+const availability = profile
+  ? getLocalizedField(profile, "availability_status", locale)
+  : "Available";
+const portrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
+---
+
+<PublicLayout title="About" settings={settings} socialLinks={socialLinks} locale={locale}>
+  <div class="space-y-10">
+    <Breadcrumbs
+      items={[
+        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
+        { label: locale === "id" ? "Tentang" : "About" },
+      ]}
+    />
+
+    <header class="grid gap-8 border-b border-border pb-10 lg:grid-cols-12 lg:items-start">
+      <div data-reveal="left" class="space-y-4 lg:col-span-8">
+        <span class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          {locale === "id" ? "PROFIL" : "PROFILE"}
+        </span>
+        <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          {profile?.full_name ?? "M. Ihwal Maulana"}
+        </h1>
+        <p class="font-mono text-sm text-muted-foreground">{title}</p>
+        <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs text-muted-foreground">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-foreground">
+            <span class="h-2 w-2 rounded-full bg-accent"></span>
+            {availability}
+          </span>
+          {profile?.location ? <span>{profile.location}</span> : null}
+        </div>
+      </div>
+
+      <div data-reveal="scale" class="lg:col-span-4">
+        <div class="overflow-hidden rounded-lg border border-border bg-surface p-2">
+          <img src={portrait} alt={profile?.full_name ?? "Portrait"} class="aspect-square w-full rounded object-cover" />
+        </div>
+      </div>
+    </header>
+
+    <div class="grid gap-10 lg:grid-cols-12">
+      <div data-reveal class="prose-editorial lg:col-span-8" set:html={biographyHtml} />
+
+      <aside class="space-y-6 lg:col-span-4">
+        {education ? (
+          <div data-reveal class="rounded-lg border border-border bg-surface p-5">
+            <h2 class="mb-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              {locale === "id" ? "Pendidikan" : "Education"}
+            </h2>
+            <p class="text-sm leading-relaxed text-foreground">{education}</p>
+          </div>
+        ) : null}
+
+        {socialLinks.length > 0 ? (
+          <div data-reveal class="rounded-lg border border-border bg-surface p-5">
+            <h2 class="mb-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              {locale === "id" ? "Tautan" : "Links"}
+            </h2>
+            <ul class="space-y-2">
+              {socialLinks.map((link) => (
+                <li>
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-sm text-foreground underline decoration-border underline-offset-4 hover:decoration-accent"
+                  >
+                    {link.label} ↗
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </aside>
+    </div>
+  </div>
+</PublicLayout>
