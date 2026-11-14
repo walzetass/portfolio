@@ -92,7 +92,7 @@ const accentForeground = getContrastForeground(accentColor);
     >
       <div
         id="floating-nav-shell"
-        style="max-width: 56rem;"
+        style="max-width: 80rem;"
         class="pointer-events-auto relative mx-auto w-full overflow-hidden rounded-2xl border border-black/10 bg-surface/45 shadow-[0_8px_32px_rgba(0,0,0,0.08)] ring-1 ring-white/40 backdrop-blur-xl backdrop-saturate-150 transition-[max-width,border-radius,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] dark:border-white/15 dark:bg-surface/40 dark:ring-white/10 dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] motion-reduce:transition-none"
       >
         <!-- Expanded Floating Glass Bar -->
@@ -189,7 +189,7 @@ const accentForeground = getContrastForeground(accentColor);
       <nav
         id="mobile-menu"
         aria-label="Mobile navigation"
-        class="pointer-events-auto mx-auto mt-2 hidden max-w-4xl rounded-2xl border border-black/10 bg-surface/55 px-4 py-3 shadow-lg backdrop-blur-xl dark:border-white/15 dark:bg-surface/50 lg:hidden"
+        class="pointer-events-auto mx-auto mt-2 hidden max-w-7xl rounded-2xl border border-black/10 bg-surface/55 px-4 py-3 shadow-lg backdrop-blur-xl dark:border-white/15 dark:bg-surface/50 lg:hidden"
       >
           <ul class="flex flex-col gap-1.5">
             {
@@ -213,12 +213,12 @@ const accentForeground = getContrastForeground(accentColor);
         </nav>
     </header>
 
-    <main class="mx-auto w-full max-w-4xl flex-1 px-4 pt-24 pb-12 sm:px-6">
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 pt-24 pb-12 sm:px-6">
       <slot />
     </main>
 
     <footer class="mt-20 border-t border-border bg-surface">
-      <div class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div class="space-y-1">
           <p class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
             {settings.site_name}
@@ -330,7 +330,7 @@ const accentForeground = getContrastForeground(accentColor);
               navCollapsedBtn.classList.add("opacity-100", "scale-100", "pointer-events-auto");
               if (mobileMenu) mobileMenu.classList.add("hidden");
             } else {
-              navShell.style.maxWidth = "56rem";
+              navShell.style.maxWidth = "80rem";
               navShell.classList.remove("rounded-full");
               navShell.classList.add("rounded-2xl");
               navExpanded.classList.remove("opacity-0", "scale-95", "pointer-events-none");
