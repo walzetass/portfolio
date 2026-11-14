@@ -1,5 +1,6 @@
 ---
 import "@/styles/global.css";
+import Icon from "@/components/astro/Icon.astro";
 import { adminDictionary } from "@/lib/i18n/dictionaries";
 import { getAdminSiteSettings } from "@/lib/queries/admin";
 import { getContrastForeground, normalizeHexColor } from "@/lib/theme";
@@ -16,17 +17,22 @@ const siteSettings = await getAdminSiteSettings();
 const accentColor = normalizeHexColor(siteSettings?.accent_color);
 const accentForeground = getContrastForeground(accentColor);
 
-const navItems = [
-  { href: "/admin", label: t.overview, exact: true },
-  { href: "/admin/projects", label: t.projects },
-  { href: "/admin/games", label: t.games },
-  { href: "/admin/skills", label: t.skills },
-  { href: "/admin/experience", label: t.experience },
-  { href: "/admin/certificates", label: t.certificates },
-  { href: "/admin/about", label: t.about },
-  { href: "/admin/media", label: t.media },
-  { href: "/admin/messages", label: t.messages },
-  { href: "/admin/settings", label: t.settings },
+const navItems: {
+  href: string;
+  label: string;
+  exact?: boolean;
+  icon: "dashboard" | "folder" | "gamepad" | "cpu" | "briefcase" | "award" | "user" | "image" | "mail" | "settings";
+}[] = [
+  { href: "/admin", label: t.overview, exact: true, icon: "dashboard" },
+  { href: "/admin/projects", label: t.projects, icon: "folder" },
+  { href: "/admin/games", label: t.games, icon: "gamepad" },
+  { href: "/admin/skills", label: t.skills, icon: "cpu" },
+  { href: "/admin/experience", label: t.experience, icon: "briefcase" },
+  { href: "/admin/certificates", label: t.certificates, icon: "award" },
+  { href: "/admin/about", label: t.about, icon: "user" },
+  { href: "/admin/media", label: t.media, icon: "image" },
+  { href: "/admin/messages", label: t.messages, icon: "mail" },
+  { href: "/admin/settings", label: t.settings, icon: "settings" },
 ];
 
 const isActive = (href: string, exact?: boolean) =>
@@ -89,13 +95,14 @@ const isActive = (href: string, exact?: boolean) =>
                 <a
                   href={item.href}
                   class:list={[
-                    "rounded-md px-3 py-2 text-sm transition-colors",
+                    "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
                     isActive(item.href, item.exact)
                       ? "bg-background font-medium text-foreground"
                       : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
                   ]}
                 >
-                  {item.label}
+                  <Icon name={item.icon} class="h-4 w-4 opacity-75" />
+                  <span>{item.label}</span>
                 </a>
               ))
             }

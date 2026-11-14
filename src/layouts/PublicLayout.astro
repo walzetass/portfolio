@@ -1,5 +1,6 @@
 ---
 import "@/styles/global.css";
+import Icon from "@/components/astro/Icon.astro";
 import { publicDictionary } from "@/lib/i18n/dictionaries";
 import { getContrastForeground, normalizeHexColor } from "@/lib/theme";
 import type { GeneralSiteSettings, Locale, SocialLink } from "@/types/database";
@@ -27,16 +28,16 @@ const pageDesc = description || settings.default_seo_description;
 const pathname = Astro.url.pathname;
 const tNav = publicDictionary[locale].nav;
 
-const links = [
-  { href: "/", label: tNav.home, visible: true },
-  { href: "/about", label: tNav.about, visible: settings.nav_visibility.about },
-  { href: "/skills", label: tNav.skills, visible: settings.nav_visibility.skills },
-  { href: "/projects", label: tNav.projects, visible: settings.nav_visibility.projects },
-  { href: "/games", label: tNav.games, visible: settings.nav_visibility.games },
-  { href: "/experience", label: tNav.experience, visible: settings.nav_visibility.experience },
-  { href: "/certificates", label: tNav.certificates, visible: settings.nav_visibility.certificates },
-  { href: "/contact", label: tNav.contact, visible: settings.nav_visibility.contact },
-].filter((l) => l.visible);
+const links = ([
+  { href: "/", label: tNav.home, visible: true, icon: "home" },
+  { href: "/about", label: tNav.about, visible: settings.nav_visibility.about, icon: "user" },
+  { href: "/skills", label: tNav.skills, visible: settings.nav_visibility.skills, icon: "cpu" },
+  { href: "/projects", label: tNav.projects, visible: settings.nav_visibility.projects, icon: "folder" },
+  { href: "/games", label: tNav.games, visible: settings.nav_visibility.games, icon: "gamepad" },
+  { href: "/experience", label: tNav.experience, visible: settings.nav_visibility.experience, icon: "briefcase" },
+  { href: "/certificates", label: tNav.certificates, visible: settings.nav_visibility.certificates, icon: "award" },
+  { href: "/contact", label: tNav.contact, visible: settings.nav_visibility.contact, icon: "mail" },
+] as const).filter((l) => l.visible);
 
 const isActive = (href: string) =>
   href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -108,19 +109,20 @@ const accentForeground = getContrastForeground(accentColor);
             <span class="whitespace-nowrap">{settings.site_name}</span>
           </a>
 
-          <nav aria-label="Primary navigation" class="hidden items-center gap-5 lg:flex">
+          <nav aria-label="Primary navigation" class="hidden items-center gap-4 lg:flex">
             {
               links.map((link) => (
                 <a
                   href={link.href}
                   class:list={[
-                    "whitespace-nowrap text-sm transition-colors",
+                    "inline-flex items-center gap-1.5 whitespace-nowrap text-sm transition-colors",
                     isActive(link.href)
                       ? "font-medium text-foreground underline decoration-accent decoration-2 underline-offset-8"
                       : "text-muted-foreground hover:text-foreground",
                   ]}
                 >
-                  {link.label}
+                  <Icon name={link.icon} class="h-3.5 w-3.5 opacity-75" />
+                  <span>{link.label}</span>
                 </a>
               ))
             }
@@ -198,13 +200,14 @@ const accentForeground = getContrastForeground(accentColor);
                   <a
                     href={link.href}
                     class:list={[
-                      "block rounded-lg px-3 py-2 text-sm transition-colors",
+                      "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors",
                       isActive(link.href)
                         ? "bg-background/80 font-medium text-foreground"
                         : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
                     ]}
                   >
-                    {link.label}
+                    <Icon name={link.icon} class="h-4 w-4 opacity-75" />
+                    <span>{link.label}</span>
                   </a>
                 </li>
               ))

@@ -1,5 +1,6 @@
 ---
 import PublicLayout from "@/layouts/PublicLayout.astro";
+import Icon from "@/components/astro/Icon.astro";
 import SectionHeading from "@/components/astro/SectionHeading.astro";
 import ProjectCard from "@/components/astro/ProjectCard.astro";
 import {
@@ -58,7 +59,10 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
           {profile?.location ? (
             <>
               <span class="text-border">/</span>
-              <span>{profile.location}</span>
+              <span class="inline-flex items-center gap-1">
+                <Icon name="map-pin" class="h-3 w-3 opacity-75" />
+                <span>{profile.location}</span>
+              </span>
             </>
           ) : null}
         </div>
@@ -89,6 +93,7 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
             href="/projects"
             class="inline-flex h-11 items-center gap-2 rounded-md bg-accent px-5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground transition-transform duration-200 hover:-translate-y-0.5 hover:opacity-95"
           >
+            <Icon name="folder" class="h-3.5 w-3.5" />
             <span>{t.viewProjects}</span>
             <span>→</span>
           </a>
@@ -96,6 +101,7 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
             href="/contact"
             class="inline-flex h-11 items-center gap-2 rounded-md border border-border bg-surface px-5 font-mono text-xs font-medium uppercase tracking-wider text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/40"
           >
+            <Icon name="mail" class="h-3.5 w-3.5 opacity-80" />
             <span>{t.getInTouch}</span>
           </a>
         </div>

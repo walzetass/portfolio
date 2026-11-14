@@ -1,6 +1,7 @@
 ---
 import PublicLayout from "@/layouts/PublicLayout.astro";
 import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import Icon from "@/components/astro/Icon.astro";
 import {
   getPublicLocale,
   getPublicSiteSettings,
@@ -10,14 +11,17 @@ import {
 import { getLocalizedField } from "@/lib/utils";
 import type { Skill, SkillCategory } from "@/types/database";
 
-const CATEGORY_LABELS: Record<SkillCategory, { en: string; id: string }> = {
-  programming_languages: { en: "Programming Languages", id: "Bahasa Pemrograman" },
-  frontend_development: { en: "Frontend Development", id: "Pengembangan Frontend" },
-  backend_development: { en: "Backend Development", id: "Pengembangan Backend" },
-  database: { en: "Database", id: "Basis Data" },
-  mobile_development: { en: "Mobile Development", id: "Pengembangan Mobile" },
-  ai_automation: { en: "AI & Automation", id: "AI & Otomasi" },
-  tools_infrastructure: { en: "Tools & Infrastructure", id: "Alat & Infrastruktur" },
+const CATEGORY_LABELS: Record<
+  SkillCategory,
+  { en: string; id: string; icon: "code" | "layers" | "terminal" | "database" | "smartphone" | "bot" | "cpu" }
+> = {
+  programming_languages: { en: "Programming Languages", id: "Bahasa Pemrograman", icon: "code" },
+  frontend_development: { en: "Frontend Development", id: "Pengembangan Frontend", icon: "layers" },
+  backend_development: { en: "Backend Development", id: "Pengembangan Backend", icon: "terminal" },
+  database: { en: "Database", id: "Basis Data", icon: "database" },
+  mobile_development: { en: "Mobile Development", id: "Pengembangan Mobile", icon: "smartphone" },
+  ai_automation: { en: "AI & Automation", id: "AI & Otomasi", icon: "bot" },
+  tools_infrastructure: { en: "Tools & Infrastructure", id: "Alat & Infrastruktur", icon: "cpu" },
 };
 
 const locale = getPublicLocale(Astro.cookies);
@@ -79,8 +83,9 @@ const grouped = categories.reduce<Record<SkillCategory, Skill[]>>(
                 data-delay={String((idx % 2) * 80)}
                 class="rounded-lg border border-border bg-surface p-6"
               >
-                <h2 class="mb-4 font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                  {CATEGORY_LABELS[cat][locale]}
+                <h2 class="mb-4 flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                  <Icon name={CATEGORY_LABELS[cat].icon} class="h-4 w-4 text-accent" />
+                  <span>{CATEGORY_LABELS[cat][locale]}</span>
                 </h2>
                 <ul class="space-y-3">
                   {items.map((skill) => {
