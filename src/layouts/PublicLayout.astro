@@ -82,103 +82,133 @@ const isActive = (href: string) =>
       ></div>
     </div>
 
-    <header class="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
-      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <a
-          href="/"
-          class="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-foreground"
-        >
-          <span class="inline-block h-2.5 w-2.5 rounded-xs bg-accent"></span>
-          <span>{settings.site_name}</span>
-        </a>
-
-        <nav aria-label="Primary navigation" class="hidden items-center gap-6 lg:flex">
-          {
-            links.map((link) => (
-              <a
-                href={link.href}
-                class:list={[
-                  "text-sm transition-colors",
-                  isActive(link.href)
-                    ? "font-medium text-foreground underline decoration-accent decoration-2 underline-offset-8"
-                    : "text-muted-foreground hover:text-foreground",
-                ]}
-              >
-                {link.label}
-              </a>
-            ))
-          }
-        </nav>
-
-        <div class="flex items-center gap-2">
-          <button
-            id="lang-toggle-btn"
-            type="button"
-            data-locale={locale}
-            aria-label="Switch language"
-            class="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 font-mono text-xs font-medium uppercase tracking-wider text-foreground transition-colors hover:border-foreground/40"
-          >
-            {locale.toUpperCase()}
-          </button>
-
-          <button
-            id="theme-toggle-btn"
-            type="button"
-            aria-label="Toggle theme"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-foreground transition-colors hover:border-foreground/40"
-          >
-            <svg class="hidden h-4 w-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-            </svg>
-            <svg class="block h-4 w-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-            </svg>
-          </button>
-
-          <button
-            id="mobile-menu-btn"
-            type="button"
-            aria-label="Toggle menu"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-foreground lg:hidden"
-          >
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="4" x2="20" y1="6" y2="6"></line>
-              <line x1="4" x2="20" y1="12" y2="12"></line>
-              <line x1="4" x2="20" y1="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <nav
-        id="mobile-menu"
-        aria-label="Mobile navigation"
-        class="hidden border-t border-border bg-surface px-4 py-4 lg:hidden"
+    <header
+      id="floating-header"
+      class="pointer-events-none fixed inset-x-0 top-0 z-40 px-4 pt-4 sm:px-6"
+    >
+      <div
+        id="floating-nav-shell"
+        class="pointer-events-auto mx-auto max-w-5xl rounded-2xl border border-border/80 bg-surface/75 shadow-lg shadow-black/5 backdrop-blur-md transition-all duration-300 ease-out dark:shadow-black/30 motion-reduce:transition-none"
       >
-        <ul class="flex flex-col gap-2">
-          {
-            links.map((link) => (
-              <li>
+        <!-- Expanded Floating Glass Bar -->
+        <div
+          id="floating-nav-expanded"
+          class="flex h-14 items-center justify-between gap-4 px-4 sm:px-5"
+        >
+          <a
+            href="/"
+            class="flex shrink-0 items-center gap-2 font-mono text-sm font-semibold tracking-tight text-foreground"
+          >
+            <span class="inline-block h-2.5 w-2.5 rounded-xs bg-accent"></span>
+            <span>{settings.site_name}</span>
+          </a>
+
+          <nav aria-label="Primary navigation" class="hidden items-center gap-5 lg:flex">
+            {
+              links.map((link) => (
                 <a
                   href={link.href}
                   class:list={[
-                    "block rounded-md px-3 py-2 text-sm transition-colors",
+                    "text-sm transition-colors",
                     isActive(link.href)
-                      ? "bg-background font-medium text-foreground"
-                      : "text-muted-foreground hover:bg-background hover:text-foreground",
+                      ? "font-medium text-foreground underline decoration-accent decoration-2 underline-offset-8"
+                      : "text-muted-foreground hover:text-foreground",
                   ]}
                 >
                   {link.label}
                 </a>
-              </li>
-            ))
-          }
-        </ul>
-      </nav>
+              ))
+            }
+          </nav>
+
+          <div class="flex shrink-0 items-center gap-2">
+            <button
+              id="lang-toggle-btn"
+              type="button"
+              data-locale={locale}
+              aria-label="Switch language"
+              class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border/80 bg-background/60 px-2.5 font-mono text-xs font-medium uppercase tracking-wider text-foreground transition-colors hover:border-foreground/40 cursor-pointer"
+            >
+              {locale.toUpperCase()}
+            </button>
+
+            <button
+              id="theme-toggle-btn"
+              type="button"
+              aria-label="Toggle theme"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/80 bg-background/60 text-foreground transition-colors hover:border-foreground/40 cursor-pointer"
+            >
+              <svg class="hidden h-4 w-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+              <svg class="block h-4 w-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+              </svg>
+            </button>
+
+            <button
+              id="mobile-menu-btn"
+              type="button"
+              aria-label="Toggle menu"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/80 bg-background/60 text-foreground lg:hidden cursor-pointer"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="4" x2="20" y1="6" y2="6"></line>
+                <line x1="4" x2="20" y1="12" y2="12"></line>
+                <line x1="4" x2="20" y1="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsed 1-Icon Pill (shown on scroll) -->
+        <button
+          id="floating-nav-collapsed-btn"
+          type="button"
+          aria-label="Buka navigasi"
+          title="Buka menu navigasi"
+          class="hidden h-11 w-11 items-center justify-center rounded-full text-foreground transition-transform hover:scale-105 cursor-pointer"
+        >
+          <span class="relative flex items-center justify-center">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" x2="20" y1="7" y2="7"></line>
+              <line x1="4" x2="20" y1="12" y2="12"></line>
+              <line x1="4" x2="20" y1="17" y2="17"></line>
+            </svg>
+            <span class="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-accent"></span>
+          </span>
+        </button>
+
+        <nav
+          id="mobile-menu"
+          aria-label="Mobile navigation"
+          class="hidden border-t border-border/70 px-4 py-3 lg:hidden"
+        >
+          <ul class="flex flex-col gap-1.5">
+            {
+              links.map((link) => (
+                <li>
+                  <a
+                    href={link.href}
+                    class:list={[
+                      "block rounded-lg px-3 py-2 text-sm transition-colors",
+                      isActive(link.href)
+                        ? "bg-background/80 font-medium text-foreground"
+                        : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                    ]}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </div>
     </header>
 
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 lg:px-8">
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-24 pb-12 sm:px-6 lg:px-8">
       <slot />
     </main>
 
@@ -275,6 +305,56 @@ const isActive = (href: string) =>
           };
           updateProgress();
           window.addEventListener("scroll", updateProgress, { passive: true });
+        }
+
+        // 4b. Floating Glass Navbar Collapse to 1 Small Icon on Scroll
+        var navShell = document.getElementById("floating-nav-shell");
+        var navExpanded = document.getElementById("floating-nav-expanded");
+        var navCollapsedBtn = document.getElementById("floating-nav-collapsed-btn");
+        if (navShell && navExpanded && navCollapsedBtn) {
+          var manualExpanded = false;
+          var openedAtY = 0;
+
+          var setCollapsed = function (collapsed) {
+            if (collapsed) {
+              navShell.classList.remove("max-w-5xl", "rounded-2xl");
+              navShell.classList.add("w-11", "rounded-full");
+              navExpanded.classList.add("hidden");
+              navCollapsedBtn.classList.remove("hidden");
+              navCollapsedBtn.classList.add("flex");
+              if (mobileMenu) mobileMenu.classList.add("hidden");
+            } else {
+              navShell.classList.remove("w-11", "rounded-full");
+              navShell.classList.add("max-w-5xl", "rounded-2xl");
+              navExpanded.classList.remove("hidden");
+              navCollapsedBtn.classList.add("hidden");
+              navCollapsedBtn.classList.remove("flex");
+            }
+          };
+
+          var handleNavScroll = function () {
+            var y = window.scrollY || 0;
+            if (y <= 70) {
+              manualExpanded = false;
+              setCollapsed(false);
+              return;
+            }
+            if (manualExpanded && Math.abs(y - openedAtY) > 60) {
+              manualExpanded = false;
+            }
+            if (!manualExpanded && y > 110) {
+              setCollapsed(true);
+            }
+          };
+
+          navCollapsedBtn.addEventListener("click", function () {
+            manualExpanded = true;
+            openedAtY = window.scrollY || 0;
+            setCollapsed(false);
+          });
+
+          handleNavScroll();
+          window.addEventListener("scroll", handleNavScroll, { passive: true });
         }
 
         // 5. Repeatable Scroll Reveal (IntersectionObserver)
