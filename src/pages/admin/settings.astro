@@ -2,6 +2,11 @@
 import AdminLayout from "@/layouts/AdminLayout.astro";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminSiteSettings } from "@/lib/queries/admin";
+import {
+  DEFAULT_ACCENT_COLOR,
+  THEME_COLOR_PRESETS,
+  normalizeHexColor,
+} from "@/lib/theme";
 import type { GeneralSiteSettings } from "@/types/database";
 
 const admin = Astro.locals.admin;
@@ -19,6 +24,7 @@ if (Astro.request.method === "POST") {
     default_seo_title: String(formData.get("default_seo_title") ?? "").trim(),
     default_seo_description: String(formData.get("default_seo_description") ?? "").trim(),
     default_theme: (formData.get("default_theme")?.toString() as "light" | "dark" | "system") || "system",
+    accent_color: normalizeHexColor(formData.get("accent_color")?.toString()),
     footer_text: String(formData.get("footer_text") ?? "").trim(),
     nav_visibility: {
       about: formData.get("nav_about") === "true",
@@ -42,7 +48,7 @@ if (Astro.request.method === "POST") {
   );
 
   if (error) errorMessage = error.message;
-  else notice = "Pengaturan situs berhasil disimpan.";
+  else notice = "Pengaturan situs & tema warna berhasil disimpan.";
 }
 
 const settings = (await getAdminSiteSettings()) ?? {
@@ -50,6 +56,7 @@ const settings = (await getAdminSiteSettings()) ?? {
   default_seo_title: "M. Ihwal Maulana — Developer Portfolio",
   default_seo_description: "Personal Developer Portfolio & Games Lab.",
   default_theme: "system" as const,
+  accent_color: DEFAULT_ACCENT_COLOR,
   footer_text: "© M. Ihwal Maulana. Built with Astro & Supabase.",
   nav_visibility: {
     about: true,
@@ -61,6 +68,8 @@ const settings = (await getAdminSiteSettings()) ?? {
     contact: true,
   },
 };
+
+const currentAccent = normalizeHexColor(settings.accent_color);
 ---
 
 <AdminLayout title="Pengaturan Situs" userEmail={admin.user.email ?? "owner"}>
@@ -69,7 +78,7 @@ const settings = (await getAdminSiteSettings()) ?? {
       <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
         Konfigurasi
       </p>
-      <h1 class="mt-1 text-2xl font-bold tracking-tight">Pengaturan Situs</h1>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight">Pengaturan Situs & Tema Warna</h1>
     </div>
 
     {errorMessage && (
@@ -85,11 +94,65 @@ const settings = (await getAdminSiteSettings()) ?? {
 
     <form
       method="POST"
-      class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 max-w-3xl"
+      class="border border-[var(--border)] bg-[var(--surface)] p-6 space-y-6 max-w-3xl"
       data-confirm-title="Simpan Pengaturan Situs"
-      data-confirm="Terapkan perubahan pengaturan situs dan navigasi publik?"
+      data-confirm="Terapkan perubahan pengaturan situs dan tema warna ke seluruh website?"
       data-confirm-ok="Ya, Simpan"
     >
+      <!-- Tema Warna Website -->
+      <div class="space-y-3 border-b border-[var(--border)] pb-6">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+            Tema Warna Website (Accent)
+          </p>
+          <p class="mt-1 text-xs text-[var(--text-secondary)]">
+            Pilih preset warna atau gunakan pemilih warna kustom untuk mengubah warna aksen tombol, badge, dan highlight di seluruh situs.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          {THEME_COLOR_PRESETS.map((preset) => (
+            <button
+              type="button"
+              data-preset-color={preset.accent}
+              class:list={[
+                "flex items-center gap-2.5 border px-3 py-2.5 text-left text-xs transition hover:border-[var(--text-primary)] cursor-pointer",
+                currentAccent === preset.accent
+                  ? "border-[var(--text-primary)] bg-[var(--bg)] font-semibold"
+                  : "border-[var(--border)] bg-[var(--bg)]/40",
+              ]}
+            >
+              <span
+                class="h-4 w-4 shrink-0 rounded-xs border border-black/15"
+                style={`background-color: ${preset.accent};`}
+              ></span>
+              <span class="truncate">{preset.name}</span>
+            </button>
+          ))}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <label for="accent_color_picker" class="font-mono text-xs text-[var(--text-secondary)]">
+            Warna Kustom:
+          </label>
+          <input
+            id="accent_color_picker"
+            type="color"
+            value={currentAccent}
+            class="h-9 w-12 cursor-pointer border border-[var(--border)] bg-[var(--bg)] p-0.5"
+          />
+          <input
+            id="accent_color"
+            name="accent_color"
+            type="text"
+            value={currentAccent}
+            pattern="^#[0-9a-fA-F]{6}$"
+            required
+            class="w-28 border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 font-mono text-xs uppercase"
+          />
+        </div>
+      </div>
+
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
           <label for="site_name" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
@@ -144,9 +207,45 @@ const settings = (await getAdminSiteSettings()) ?? {
         </div>
       </div>
 
-      <button type="submit" class="bg-[var(--accent)] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] cursor-pointer">
+      <button type="submit" class="bg-[var(--accent)] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--accent-foreground)] cursor-pointer">
         Simpan Pengaturan
       </button>
     </form>
   </div>
 </AdminLayout>
+
+<script is:inline>
+  (function () {
+    var picker = document.getElementById("accent_color_picker");
+    var hexInput = document.getElementById("accent_color");
+    var presetBtns = document.querySelectorAll("button[data-preset-color]");
+    if (!picker || !hexInput) return;
+
+    function syncColor(val) {
+      var upper = val.toUpperCase();
+      picker.value = upper;
+      hexInput.value = upper;
+      document.documentElement.style.setProperty("--accent", upper);
+      presetBtns.forEach(function (btn) {
+        var active = btn.getAttribute("data-preset-color") === upper;
+        btn.classList.toggle("border-[var(--text-primary)]", active);
+        btn.classList.toggle("font-semibold", active);
+      });
+    }
+
+    picker.addEventListener("input", function (e) {
+      syncColor(e.target.value);
+    });
+    hexInput.addEventListener("input", function (e) {
+      if (/^#[0-9a-fA-F]{6}$/.test(e.target.value.trim())) {
+        syncColor(e.target.value.trim());
+      }
+    });
+    presetBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var c = btn.getAttribute("data-preset-color");
+        if (c) syncColor(c);
+      });
+    });
+  })();
+</script>

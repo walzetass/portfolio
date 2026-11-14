@@ -213,6 +213,7 @@ export interface GeneralSiteSettings {
   default_seo_description: string;
   og_image_url?: string | null;
   default_theme: "light" | "dark" | "system";
+  accent_color?: string;
   footer_text: string;
   nav_visibility: {
     about: boolean;

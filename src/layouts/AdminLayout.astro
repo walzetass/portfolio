@@ -1,6 +1,8 @@
 ---
 import "@/styles/global.css";
 import { adminDictionary } from "@/lib/i18n/dictionaries";
+import { getAdminSiteSettings } from "@/lib/queries/admin";
+import { getContrastForeground, normalizeHexColor } from "@/lib/theme";
 
 interface Props {
   title?: string;
@@ -10,6 +12,9 @@ interface Props {
 const { title = "Admin CMS", userEmail = "owner" } = Astro.props;
 const pathname = Astro.url.pathname;
 const t = adminDictionary.id.nav;
+const siteSettings = await getAdminSiteSettings();
+const accentColor = normalizeHexColor(siteSettings?.accent_color);
+const accentForeground = getContrastForeground(accentColor);
 
 const navItems = [
   { href: "/admin", label: t.overview, exact: true },
@@ -29,7 +34,7 @@ const isActive = (href: string, exact?: boolean) =>
 ---
 
 <!doctype html>
-<html lang="id">
+<html lang="id" style={`--accent: ${accentColor}; --accent-foreground: ${accentForeground};`}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -68,24 +73,14 @@ const isActive = (href: string, exact?: boolean) =>
               <span class="h-2.5 w-2.5 rounded-xs bg-accent"></span>
               <span>Admin CMS</span>
             </a>
-            <div class="flex items-center gap-1.5">
-              <button
-                id="admin-theme-btn"
-                type="button"
-                aria-label="Toggle theme"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-xs cursor-pointer"
-              >
-                ◐
-              </button>
-              <button
-                id="admin-sidebar-close"
-                type="button"
-                aria-label="Tutup sidebar"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-xs lg:hidden cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
+            <button
+              id="admin-sidebar-close"
+              type="button"
+              aria-label="Tutup sidebar"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-xs lg:hidden cursor-pointer"
+            >
+              ✕
+            </button>
           </div>
 
           <nav aria-label="Navigasi Admin" class="flex flex-col gap-1">
@@ -158,14 +153,31 @@ const isActive = (href: string, exact?: boolean) =>
             {title}
           </span>
         </div>
-        <a
-          href="/"
-          target="_blank"
-          class="hidden sm:inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
-        >
-          <span>Situs Publik</span>
-          <span>↗</span>
-        </a>
+        <div class="flex items-center gap-3">
+          <a
+            href="/"
+            target="_blank"
+            class="hidden sm:inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
+          >
+            <span>Situs Publik</span>
+            <span>↗</span>
+          </a>
+          <button
+            id="admin-theme-btn"
+            type="button"
+            aria-label="Toggle light/dark mode"
+            title="Ubah Light / Dark Mode"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-foreground transition hover:border-foreground/40 cursor-pointer"
+          >
+            <svg class="hidden h-4 w-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg class="block h-4 w-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+        </div>
       </header>
 
       <main class="flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-10">

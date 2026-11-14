@@ -1,6 +1,7 @@
 ---
 import "@/styles/global.css";
 import { publicDictionary } from "@/lib/i18n/dictionaries";
+import { getContrastForeground, normalizeHexColor } from "@/lib/theme";
 import type { GeneralSiteSettings, Locale, SocialLink } from "@/types/database";
 
 interface Props {
@@ -39,10 +40,13 @@ const links = [
 
 const isActive = (href: string) =>
   href === "/" ? pathname === "/" : pathname.startsWith(href);
+
+const accentColor = normalizeHexColor(settings.accent_color);
+const accentForeground = getContrastForeground(accentColor);
 ---
 
 <!doctype html>
-<html lang={locale}>
+<html lang={locale} style={`--accent: ${accentColor}; --accent-foreground: ${accentForeground};`}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
