@@ -64,8 +64,21 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
         </div>
 
         <div class="space-y-3">
-          <p class="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground sm:text-sm">
-            {locale === "id" ? "Halo, saya" : "Hello, I am"}
+          <p class="min-h-[1.25rem] font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground sm:text-sm">
+            <span
+              id="hero-typewriter"
+              data-phrases={JSON.stringify(
+                locale === "id"
+                  ? ["Halo, saya", "Salam kenal, saya", "Mari berkarya bersama —"]
+                  : ["Hello, I am", "Nice to meet you, I'm", "Let's build together —"]
+              )}
+            >
+              {locale === "id" ? "Halo, saya" : "Hello, I am"}
+            </span>
+            <span
+              aria-hidden="true"
+              class="ml-1 inline-block h-3.5 w-[2px] translate-y-[2px] animate-pulse bg-accent"
+            ></span>
           </p>
           <h1 class="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
             {fullName}
@@ -297,4 +310,48 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
       </div>
     </section>
   </div>
+
+  <script is:inline>
+    (function () {
+      var el = document.getElementById("hero-typewriter");
+      if (!el) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      var phrases = [];
+      try {
+        phrases = JSON.parse(el.getAttribute("data-phrases") || "[]");
+      } catch (e) {}
+      if (!Array.isArray(phrases) || phrases.length === 0) return;
+
+      var phraseIndex = 0;
+      var charIndex = phrases[0].length;
+      var isDeleting = true;
+
+      function tick() {
+        var current = phrases[phraseIndex] || "";
+        if (isDeleting) {
+          charIndex = Math.max(0, charIndex - 1);
+          el.textContent = current.slice(0, charIndex);
+          if (charIndex === 0) {
+            isDeleting = false;
+            phraseIndex = (phraseIndex + 1) % phrases.length;
+            setTimeout(tick, 350);
+            return;
+          }
+          setTimeout(tick, 45);
+        } else {
+          charIndex = Math.min(current.length, charIndex + 1);
+          el.textContent = current.slice(0, charIndex);
+          if (charIndex === current.length) {
+            isDeleting = true;
+            setTimeout(tick, 2000);
+            return;
+          }
+          setTimeout(tick, 80);
+        }
+      }
+
+      setTimeout(tick, 1800);
+    })();
+  </script>
 </PublicLayout>
