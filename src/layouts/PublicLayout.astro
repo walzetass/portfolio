@@ -1,6 +1,7 @@
 ---
 import "@/styles/global.css";
 import Icon from "@/components/astro/Icon.astro";
+import { getEnv } from "@/lib/env";
 import { publicDictionary } from "@/lib/i18n/dictionaries";
 import { getContrastForeground, normalizeHexColor } from "@/lib/theme";
 import type { GeneralSiteSettings, Locale, SocialLink } from "@/types/database";
@@ -25,6 +26,11 @@ const {
 
 const pageTitle = title ? `${title} | ${settings.site_name}` : settings.default_seo_title;
 const pageDesc = description || settings.default_seo_description;
+const siteOrigin = getEnv("NEXT_PUBLIC_SITE_URL") || Astro.url.origin;
+const rawOg = ogImage || settings.og_image_url || "/images/og-default.png";
+const resolvedOgImage = rawOg.startsWith("http")
+  ? rawOg
+  : `${siteOrigin.replace(/\/+$/, "")}${rawOg.startsWith("/") ? rawOg : `/${rawOg}`}`;
 const pathname = Astro.url.pathname;
 const tNav = publicDictionary[locale].nav;
 
@@ -52,11 +58,14 @@ const accentForeground = getContrastForeground(accentColor);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
+    <link rel="icon" type="image/svg+xml" href={settings.favicon_url || "/favicon.svg"} />
     <meta name="description" content={pageDesc} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={pageDesc} />
-    {ogImage ? <meta property="og:image" content={ogImage} /> : null}
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content={resolvedOgImage} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={resolvedOgImage} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
