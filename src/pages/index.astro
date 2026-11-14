@@ -64,24 +64,14 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
         </div>
 
         <div class="space-y-3">
-          <p class="min-h-[1.25rem] font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground sm:text-sm">
-            <span
-              id="hero-typewriter"
-              data-phrases={JSON.stringify(
-                locale === "id"
-                  ? ["Halo, saya", "Salam kenal, saya", "Mari berkarya bersama —"]
-                  : ["Hello, I am", "Nice to meet you, I'm", "Let's build together —"]
-              )}
-            >
-              {locale === "id" ? "Halo, saya" : "Hello, I am"}
-            </span>
-            <span
-              aria-hidden="true"
-              class="ml-1 inline-block h-3.5 w-[2px] translate-y-[2px] animate-pulse bg-accent"
-            ></span>
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground sm:text-sm">
+            {locale === "id" ? "Halo, saya" : "Hello, I am"}
           </p>
-          <h1 class="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-            {fullName}
+          <h1 class="min-h-[1.2em] text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+            <span id="hero-typewriter" data-text={fullName}>{fullName}</span><span
+              aria-hidden="true"
+              class="ml-1 inline-block h-[0.85em] w-[3px] translate-y-[0.08em] animate-pulse bg-accent"
+            ></span>
           </h1>
           <p class="font-mono text-sm uppercase tracking-wider text-muted-foreground sm:text-base">
             {professionalTitle}
@@ -317,37 +307,31 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
       if (!el) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      var phrases = [];
-      try {
-        phrases = JSON.parse(el.getAttribute("data-phrases") || "[]");
-      } catch (e) {}
-      if (!Array.isArray(phrases) || phrases.length === 0) return;
+      var fullText = el.getAttribute("data-text") || el.textContent || "";
+      if (!fullText) return;
 
-      var phraseIndex = 0;
-      var charIndex = phrases[0].length;
+      var charIndex = fullText.length;
       var isDeleting = true;
 
       function tick() {
-        var current = phrases[phraseIndex] || "";
         if (isDeleting) {
           charIndex = Math.max(0, charIndex - 1);
-          el.textContent = current.slice(0, charIndex);
+          el.textContent = fullText.slice(0, charIndex);
           if (charIndex === 0) {
             isDeleting = false;
-            phraseIndex = (phraseIndex + 1) % phrases.length;
-            setTimeout(tick, 350);
+            setTimeout(tick, 400);
             return;
           }
-          setTimeout(tick, 45);
+          setTimeout(tick, 55);
         } else {
-          charIndex = Math.min(current.length, charIndex + 1);
-          el.textContent = current.slice(0, charIndex);
-          if (charIndex === current.length) {
+          charIndex = Math.min(fullText.length, charIndex + 1);
+          el.textContent = fullText.slice(0, charIndex);
+          if (charIndex === fullText.length) {
             isDeleting = true;
-            setTimeout(tick, 2000);
+            setTimeout(tick, 2200);
             return;
           }
-          setTimeout(tick, 80);
+          setTimeout(tick, 95);
         }
       }
 
