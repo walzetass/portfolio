@@ -50,26 +50,45 @@ const isActive = (href: string, exact?: boolean) =>
       })();
     </script>
   </head>
-  <body class="flex min-h-screen flex-col bg-background text-foreground antialiased lg:flex-row">
-    <aside class="w-full shrink-0 border-b border-border bg-surface lg:w-64 lg:border-b-0 lg:border-r">
-      <div class="flex h-full flex-col justify-between p-4">
+  <body class="flex min-h-screen bg-background text-foreground antialiased">
+    <!-- Mobile Backdrop -->
+    <div
+      id="admin-sidebar-backdrop"
+      class="fixed inset-0 z-30 hidden bg-black/50 backdrop-blur-xs lg:hidden"
+    ></div>
+
+    <aside
+      id="admin-sidebar"
+      class="fixed inset-y-0 left-0 z-40 h-screen w-64 shrink-0 -translate-x-full overflow-y-auto border-r border-border bg-surface transition-all duration-300 ease-out lg:sticky lg:top-0 lg:translate-x-0"
+    >
+      <div class="flex h-full w-64 flex-col justify-between p-4">
         <div class="space-y-6">
           <div class="flex items-center justify-between border-b border-border pb-4">
             <a href="/admin" class="flex items-center gap-2 font-mono text-sm font-semibold">
               <span class="h-2.5 w-2.5 rounded-xs bg-accent"></span>
               <span>Admin CMS</span>
             </a>
-            <button
-              id="admin-theme-btn"
-              type="button"
-              aria-label="Toggle theme"
-              class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-xs"
-            >
-              ◐
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="admin-theme-btn"
+                type="button"
+                aria-label="Toggle theme"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-xs cursor-pointer"
+              >
+                ◐
+              </button>
+              <button
+                id="admin-sidebar-close"
+                type="button"
+                aria-label="Tutup sidebar"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-xs lg:hidden cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
           </div>
 
-          <nav aria-label="Navigasi Admin" class="flex flex-wrap gap-1 lg:flex-col">
+          <nav aria-label="Navigasi Admin" class="flex flex-col gap-1">
             {
               navItems.map((item) => (
                 <a
@@ -119,11 +138,42 @@ const isActive = (href: string, exact?: boolean) =>
       </div>
     </aside>
 
-    <main class="flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-10">
-      <div class="mx-auto max-w-6xl">
-        <slot />
-      </div>
-    </main>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-background/90 px-4 backdrop-blur-md sm:px-6">
+        <div class="flex items-center gap-3">
+          <button
+            id="admin-sidebar-toggle"
+            type="button"
+            aria-label="Buka atau tutup sidebar"
+            title="Toggle Sidebar"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-foreground transition hover:border-foreground/40 cursor-pointer"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" x2="20" y1="6" y2="6"></line>
+              <line x1="4" x2="20" y1="12" y2="12"></line>
+              <line x1="4" x2="20" y1="18" y2="18"></line>
+            </svg>
+          </button>
+          <span class="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            {title}
+          </span>
+        </div>
+        <a
+          href="/"
+          target="_blank"
+          class="hidden sm:inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
+        >
+          <span>Situs Publik</span>
+          <span>↗</span>
+        </a>
+      </header>
+
+      <main class="flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-10">
+        <div class="mx-auto max-w-6xl">
+          <slot />
+        </div>
+      </main>
+    </div>
 
     <div
       id="admin-confirm-modal"
@@ -188,6 +238,70 @@ const isActive = (href: string, exact?: boolean) =>
           localStorage.setItem("theme", isDark ? "dark" : "light");
         });
       }
+
+      (function () {
+        var sidebar = document.getElementById("admin-sidebar");
+        var toggleBtn = document.getElementById("admin-sidebar-toggle");
+        var closeBtn = document.getElementById("admin-sidebar-close");
+        var backdrop = document.getElementById("admin-sidebar-backdrop");
+        if (!sidebar || !toggleBtn) return;
+
+        var isDesktop = function () {
+          return window.matchMedia("(min-width: 1024px)").matches;
+        };
+
+        var applyDesktopState = function (collapsed) {
+          if (collapsed) {
+            sidebar.classList.remove("lg:w-64");
+            sidebar.classList.add("lg:w-0", "lg:overflow-hidden", "lg:border-r-0");
+          } else {
+            sidebar.classList.add("lg:w-64");
+            sidebar.classList.remove("lg:w-0", "lg:overflow-hidden", "lg:border-r-0");
+          }
+        };
+
+        var setMobileOpen = function (open) {
+          if (open) {
+            sidebar.classList.remove("-translate-x-full");
+            sidebar.classList.add("translate-x-0");
+            if (backdrop) backdrop.classList.remove("hidden");
+          } else {
+            sidebar.classList.add("-translate-x-full");
+            sidebar.classList.remove("translate-x-0");
+            if (backdrop) backdrop.classList.add("hidden");
+          }
+        };
+
+        try {
+          if (localStorage.getItem("adminSidebarCollapsed") === "true") {
+            applyDesktopState(true);
+          }
+        } catch (e) {}
+
+        toggleBtn.addEventListener("click", function () {
+          if (isDesktop()) {
+            var collapsed = !sidebar.classList.contains("lg:w-0");
+            applyDesktopState(collapsed);
+            try {
+              localStorage.setItem("adminSidebarCollapsed", String(collapsed));
+            } catch (e) {}
+          } else {
+            var isOpen = sidebar.classList.contains("translate-x-0");
+            setMobileOpen(!isOpen);
+          }
+        });
+
+        if (closeBtn) {
+          closeBtn.addEventListener("click", function () {
+            setMobileOpen(false);
+          });
+        }
+        if (backdrop) {
+          backdrop.addEventListener("click", function () {
+            setMobileOpen(false);
+          });
+        }
+      })();
 
       (function () {
         var modal = document.getElementById("admin-confirm-modal");
