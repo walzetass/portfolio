@@ -2,6 +2,7 @@
 import PublicLayout from "@/layouts/PublicLayout.astro";
 import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
 import Icon from "@/components/astro/Icon.astro";
+import SkillsThreeCanvas from "@/components/astro/SkillsThreeCanvas.astro";
 import {
   getPublicLocale,
   getPublicSiteSettings,
@@ -73,16 +74,30 @@ const grouped = categories.reduce<Record<SkillCategory, Skill[]>>(
           No skills published yet.
         </div>
       ) : (
-        <div class="grid gap-6 md:grid-cols-2">
-          {categories.map((cat, idx) => {
-            const items = grouped[cat];
-            if (items.length === 0) return null;
-            return (
-              <section
-                data-reveal
-                data-delay={String((idx % 2) * 80)}
-                class="rounded-lg border border-border bg-surface p-6"
-              >
+        <>
+          <SkillsThreeCanvas
+            locale={locale}
+            layers={categories
+              .filter((cat) => grouped[cat].length > 0)
+              .map((cat) => ({
+                key: cat,
+                label: CATEGORY_LABELS[cat][locale],
+                count: grouped[cat].length,
+                items: grouped[cat].map((s) => s.name),
+              }))}
+          />
+
+          <div class="grid gap-6 md:grid-cols-2">
+            {categories.map((cat, idx) => {
+              const items = grouped[cat];
+              if (items.length === 0) return null;
+              return (
+                <section
+                  data-reveal
+                  data-delay={String((idx % 2) * 80)}
+                  data-skill-category={cat}
+                  class="rounded-lg border border-border bg-surface p-6 transition-shadow duration-300"
+                >
                 <h2 class="mb-4 flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
                   <Icon name={CATEGORY_LABELS[cat].icon} class="h-4 w-4 text-accent" />
                   <span>{CATEGORY_LABELS[cat][locale]}</span>
@@ -109,7 +124,8 @@ const grouped = categories.reduce<Record<SkillCategory, Skill[]>>(
               </section>
             );
           })}
-        </div>
+          </div>
+        </>
       )
     }
   </div>

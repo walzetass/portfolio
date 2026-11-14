@@ -1,0 +1,349 @@
+---
+interface SkillLayerSummary {
+  key: string;
+  label: string;
+  count: number;
+  items: string[];
+}
+
+interface Props {
+  layers: SkillLayerSummary[];
+  locale: "en" | "id";
+}
+
+const { layers, locale } = Astro.props;
+---
+
+<div
+  class="relative overflow-hidden rounded-lg border border-border bg-surface"
+  data-reveal
+>
+  <div class="pointer-events-none absolute left-4 top-4 z-10 flex items-center gap-2">
+    <span class="h-2 w-2 rounded-full bg-accent"></span>
+    <span class="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+      {locale === "id" ? "STACK ARSITEKTUR 3D" : "3D ARCHITECTURE STACK"}
+    </span>
+  </div>
+
+  <div class="pointer-events-none absolute right-4 top-4 z-10 hidden sm:block">
+    <span class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+      {locale === "id" ? "GESER UNTUK PUTAR · KLIK LAPISAN" : "DRAG TO ORBIT · CLICK LAYER"}
+    </span>
+  </div>
+
+  <div
+    id="skills-3d-container"
+    data-layers={JSON.stringify(layers)}
+    class="h-[320px] w-full cursor-grab active:cursor-grabbing sm:h-[380px]"
+    aria-label={locale === "id" ? "Visualisasi 3D kemampuan teknis" : "Interactive 3D technical capabilities stack"}
+  ></div>
+
+  <div class="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex flex-wrap items-end justify-between gap-3">
+    <div class="rounded-md border border-border/80 bg-background/85 px-3 py-2 backdrop-blur-md">
+      <p id="skills-3d-hud-index" class="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+        {locale === "id" ? "ARAHKAN KURSOR KE LAPISAN" : "HOVER A LAYER TO INSPECT"}
+      </p>
+      <p id="skills-3d-hud-title" class="mt-0.5 font-mono text-xs font-semibold text-foreground">
+        {layers[0] ? `${layers[0].label} (${layers[0].count})` : "Capabilities Matrix"}
+      </p>
+      <p id="skills-3d-hud-items" class="mt-0.5 font-mono text-[11px] text-muted-foreground truncate max-w-xs sm:max-w-md">
+        {layers[0]?.items.slice(0, 4).join(" · ") ?? ""}
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import * as THREE from "three";
+
+  interface LayerData {
+    key: string;
+    label: string;
+    count: number;
+    items: string[];
+  }
+
+  function initSkills3D() {
+    const container = document.getElementById("skills-3d-container");
+    if (!container) return;
+
+    const rawLayers = container.getAttribute("data-layers");
+    const layers: LayerData[] = rawLayers ? JSON.parse(rawLayers) : [];
+    if (layers.length === 0) return;
+
+    const hudIndex = document.getElementById("skills-3d-hud-index");
+    const hudTitle = document.getElementById("skills-3d-hud-title");
+    const hudItems = document.getElementById("skills-3d-hud-items");
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    } catch {
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      36,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      100
+    );
+    camera.position.set(5.4, 4.1, 6.2);
+    camera.lookAt(0, 0, 0);
+
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    const readThemeColors = () => {
+      const styles = getComputedStyle(document.documentElement);
+      const isDark = document.documentElement.classList.contains("dark");
+      const accentHex = styles.getPropertyValue("--accent").trim() || "#B9F05A";
+      const surfaceHex = styles.getPropertyValue("--surface").trim() || (isDark ? "#191B19" : "#FFFFFF");
+      const borderHex = styles.getPropertyValue("--border").trim() || (isDark ? "#30332F" : "#E5E5E0");
+      return {
+        isDark,
+        accent: new THREE.Color(accentHex),
+        surface: new THREE.Color(surfaceHex),
+        border: new THREE.Color(borderHex),
+      };
+    };
+
+    let theme = readThemeColors();
+
+    // Subtle architectural floor grid
+    const grid = new THREE.GridHelper(10, 20, theme.border, theme.border);
+    grid.position.y = -((layers.length * 0.42) / 2) - 0.55;
+    (grid.material as THREE.Material).transparent = true;
+    (grid.material as THREE.Material).opacity = theme.isDark ? 0.28 : 0.45;
+    scene.add(grid);
+
+    // Subtle directional lighting for matte architectural slabs
+    const ambientLight = new THREE.AmbientLight(0xffffff, theme.isDark ? 0.75 : 0.95);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, theme.isDark ? 1.1 : 0.85);
+    keyLight.position.set(5, 9, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(theme.accent, 0.45);
+    rimLight.position.set(-6, 3, -5);
+    scene.add(rimLight);
+
+    interface SlabRecord {
+      mesh: THREE.Mesh;
+      wire: THREE.LineSegments;
+      accentBar: THREE.Mesh;
+      baseY: number;
+      layer: LayerData;
+      index: number;
+    }
+
+    const slabs: SlabRecord[] = [];
+    const totalHeight = (layers.length - 1) * 0.44;
+
+    layers.forEach((layer, idx) => {
+      const width = 2.6 + Math.min(layer.count, 5) * 0.16;
+      const depth = 1.9 + Math.min(layer.count, 5) * 0.1;
+      const height = 0.16;
+      const y = totalHeight / 2 - idx * 0.44;
+
+      const geo = new THREE.BoxGeometry(width, height, depth);
+      const mat = new THREE.MeshStandardMaterial({
+        color: theme.surface,
+        roughness: 0.72,
+        metalness: 0.08,
+        transparent: true,
+        opacity: theme.isDark ? 0.88 : 0.92,
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(0, y, 0);
+      mesh.userData = { layerIndex: idx };
+
+      const edgesGeo = new THREE.EdgesGeometry(geo);
+      const wireMat = new THREE.LineBasicMaterial({
+        color: theme.border,
+        transparent: true,
+        opacity: 0.9,
+      });
+      const wire = new THREE.LineSegments(edgesGeo, wireMat);
+      mesh.add(wire);
+
+      // Precision accent datum strip along front-left edge
+      const barGeo = new THREE.BoxGeometry(0.08, height + 0.005, depth * 0.78);
+      const barMat = new THREE.MeshBasicMaterial({ color: theme.accent });
+      const accentBar = new THREE.Mesh(barGeo, barMat);
+      accentBar.position.set(-width / 2 + 0.04, 0, 0);
+      mesh.add(accentBar);
+
+      rootGroup.add(mesh);
+      slabs.push({ mesh, wire, accentBar, baseY: y, layer, index: idx });
+    });
+
+    // Vertical spine axis connecting the layers
+    const spineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, totalHeight / 2 + 0.35, 0),
+      new THREE.Vector3(0, -totalHeight / 2 - 0.35, 0),
+    ]);
+    const spineMat = new THREE.LineBasicMaterial({
+      color: theme.accent,
+      transparent: true,
+      opacity: 0.45,
+    });
+    const spine = new THREE.Line(spineGeo, spineMat);
+    rootGroup.add(spine);
+
+    // Sync theme changes dynamically
+    const observer = new MutationObserver(() => {
+      theme = readThemeColors();
+      slabs.forEach((s) => {
+        (s.mesh.material as THREE.MeshStandardMaterial).color.copy(theme.surface);
+        (s.wire.material as THREE.LineBasicMaterial).color.copy(theme.border);
+        (s.accentBar.material as THREE.MeshBasicMaterial).color.copy(theme.accent);
+      });
+      spineMat.color.copy(theme.accent);
+      rimLight.color.copy(theme.accent);
+      ambientLight.intensity = theme.isDark ? 0.75 : 0.95;
+      (grid.material as THREE.Material).opacity = theme.isDark ? 0.28 : 0.45;
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "style"],
+    });
+
+    // Pointer interaction (orbit + raycast hover + click to scroll)
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2(-99, -99);
+    let isDragging = false;
+    let dragDistance = 0;
+    let prevX = 0;
+    let prevY = 0;
+    let targetRotY = -0.35;
+    let targetRotX = 0.06;
+    let hoveredIndex: number | null = null;
+
+    const updatePointer = (e: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    };
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      dragDistance = 0;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+
+    window.addEventListener("pointerup", () => {
+      isDragging = false;
+    });
+
+    renderer.domElement.addEventListener("pointermove", (e) => {
+      updatePointer(e);
+      if (isDragging) {
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        dragDistance += Math.abs(dx) + Math.abs(dy);
+        targetRotY += dx * 0.008;
+        targetRotX = Math.max(-0.45, Math.min(0.45, targetRotX + dy * 0.006));
+        prevX = e.clientX;
+        prevY = e.clientY;
+      }
+    });
+
+    renderer.domElement.addEventListener("pointerleave", () => {
+      pointer.set(-99, -99);
+      hoveredIndex = null;
+    });
+
+    renderer.domElement.addEventListener("click", () => {
+      if (dragDistance > 6 || hoveredIndex === null) return;
+      const targetLayer = slabs[hoveredIndex]?.layer;
+      if (!targetLayer) return;
+      const card = document.querySelector(`[data-skill-category="${targetLayer.key}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("ring-2", "ring-accent");
+        setTimeout(() => card.classList.remove("ring-2", "ring-accent"), 1400);
+      }
+    });
+
+    const handleResize = () => {
+      if (!container) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+    window.addEventListener("resize", handleResize);
+
+    let rafId = 0;
+    const animate = () => {
+      rafId = requestAnimationFrame(animate);
+
+      if (!isDragging && !reducedMotion) {
+        targetRotY += 0.0022;
+      }
+
+      rootGroup.rotation.y += (targetRotY - rootGroup.rotation.y) * 0.08;
+      rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.08;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObjects(
+        slabs.map((s) => s.mesh),
+        false
+      );
+
+      const nextHover =
+        intersects.length > 0 ? (intersects[0].object.userData.layerIndex as number) : null;
+
+      if (nextHover !== hoveredIndex) {
+        hoveredIndex = nextHover;
+        if (hoveredIndex !== null && slabs[hoveredIndex]) {
+          const item = slabs[hoveredIndex];
+          if (hudIndex) hudIndex.textContent = `[0${hoveredIndex + 1}] LAYER INSPECT`;
+          if (hudTitle) hudTitle.textContent = `${item.layer.label} (${item.layer.count})`;
+          if (hudItems) hudItems.textContent = item.layer.items.join(" · ");
+          renderer.domElement.style.cursor = "pointer";
+        } else {
+          renderer.domElement.style.cursor = isDragging ? "grabbing" : "grab";
+        }
+      }
+
+      slabs.forEach((s, idx) => {
+        const isHover = hoveredIndex === idx;
+        const targetX = isHover ? 0.22 : 0;
+        const targetScale = isHover ? 1.03 : 1;
+        s.mesh.position.x += (targetX - s.mesh.position.x) * 0.14;
+        s.mesh.scale.x += (targetScale - s.mesh.scale.x) * 0.14;
+        s.mesh.scale.z += (targetScale - s.mesh.scale.z) * 0.14;
+        (s.wire.material as THREE.LineBasicMaterial).color.lerp(
+          isHover ? theme.accent : theme.border,
+          0.18
+        );
+      });
+
+      renderer.render(scene, camera);
+    };
+
+    animate();
+
+    window.addEventListener("beforeunload", () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+      renderer.dispose();
+    });
+  }
+
+  initSkills3D();
+</script>
