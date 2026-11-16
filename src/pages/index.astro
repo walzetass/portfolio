@@ -47,6 +47,17 @@ const availability = profile
   : "Available";
 const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.png";
 const heroPortraitAnon = "/images/ihwal-portrait-anon.png";
+
+const tickerItems = Array.from(
+  new Set([
+    fullName.toUpperCase(),
+    professionalTitle.toUpperCase(),
+    ...featuredProjects.map((p) => getLocalizedField(p, "title", locale).toUpperCase()),
+    ...featuredGames.map((g) => `GAME: ${getLocalizedField(g, "title", locale).toUpperCase()}`),
+    ...skills.slice(0, 8).map((s) => s.name.toUpperCase()),
+    availability.toUpperCase(),
+  ].filter(Boolean))
+);
 ---
 
 <PublicLayout settings={settings} socialLinks={socialLinks} locale={locale}>
@@ -145,6 +156,25 @@ const heroPortraitAnon = "/images/ihwal-portrait-anon.png";
         </div>
       </div>
     </section>
+
+    <!-- Full-Width Portfolio Marquee Ticker (Right to Left) -->
+    <div
+      aria-label="Portfolio highlights ticker"
+      class="marquee-wrap relative left-1/2 w-screen -translate-x-1/2 overflow-hidden border-y border-border bg-surface/70 py-3.5 backdrop-blur-xs"
+    >
+      <div class="marquee-track">
+        {[0, 1].map((dup) => (
+          <div class="flex shrink-0 items-center gap-6 pr-6" aria-hidden={dup === 1 ? "true" : undefined}>
+            {tickerItems.map((item) => (
+              <span class="inline-flex items-center gap-6 font-mono text-xs font-medium tracking-[0.16em] text-muted-foreground">
+                <span class="whitespace-nowrap text-foreground/90">{item}</span>
+                <span class="h-1.5 w-1.5 shrink-0 rounded-xs bg-accent"></span>
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
 
     <!-- 2. Featured Projects -->
     <section class="space-y-8">
