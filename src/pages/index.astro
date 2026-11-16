@@ -45,7 +45,8 @@ const shortBio = profile ? getLocalizedField(profile, "short_bio", locale) : "";
 const availability = profile
   ? getLocalizedField(profile, "availability_status", locale)
   : "Available";
-const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
+const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.png";
+const heroPortraitAnon = "/images/ihwal-portrait-anon.png";
 ---
 
 <PublicLayout settings={settings} socialLinks={socialLinks} locale={locale}>
@@ -125,12 +126,20 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
       <div data-reveal="scale" data-delay="100" class="flex justify-center lg:col-span-5 lg:justify-end">
         <div
           id="hero-portrait-wrap"
-          class="group relative w-full max-w-[340px] sm:max-w-[390px] lg:max-w-[420px] transition-transform duration-300 ease-out will-change-transform"
+          class="group relative w-full max-w-[340px] sm:max-w-[390px] lg:max-w-[420px] select-none transition-transform duration-300 ease-out will-change-transform"
         >
           <img
             src={heroPortrait}
             alt={fullName}
-            class="aspect-[4/5] w-full object-contain grayscale-[75%] contrast-[1.05] transition-all duration-500 ease-out group-hover:scale-[1.06] group-hover:grayscale-0 group-hover:contrast-100 group-hover:drop-shadow-[0_18px_28px_rgba(0,0,0,0.22)] dark:group-hover:drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+            class="aspect-[2/3] w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.02] drop-shadow-[0_14px_24px_rgba(0,0,0,0.16)] dark:drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
+          />
+          <img
+            id="hero-portrait-spotlight"
+            src={heroPortraitAnon}
+            alt=""
+            aria-hidden="true"
+            style="-webkit-mask-image: radial-gradient(circle 125px at var(--mx, 50%) var(--my, 50%), #000 45%, transparent 100%); mask-image: radial-gradient(circle 125px at var(--mx, 50%) var(--my, 50%), #000 45%, transparent 100%);"
+            class="pointer-events-none absolute inset-0 aspect-[2/3] h-full w-full object-contain opacity-0 transition-opacity duration-200 group-hover:scale-[1.02]"
           />
         </div>
       </div>
@@ -340,21 +349,38 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
 
     (function () {
       var wrap = document.getElementById("hero-portrait-wrap");
+      var spotlight = document.getElementById("hero-portrait-spotlight");
       if (!wrap) return;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       wrap.addEventListener("pointermove", function (e) {
         var rect = wrap.getBoundingClientRect();
-        var x = (e.clientX - rect.left) / rect.width - 0.5;
-        var y = (e.clientY - rect.top) / rect.height - 0.5;
-        var rotateY = (x * 16).toFixed(2);
-        var rotateX = (-y * 16).toFixed(2);
-        wrap.style.transform =
-          "perspective(700px) rotateX(" + rotateX + "deg) rotateY(" + rotateY + "deg)";
+        var px = e.clientX - rect.left;
+        var py = e.clientY - rect.top;
+
+        if (spotlight) {
+          spotlight.style.setProperty("--mx", px.toFixed(1) + "px");
+          spotlight.style.setProperty("--my", py.toFixed(1) + "px");
+          spotlight.style.opacity = "1";
+        }
+
+        if (!reduced) {
+          var x = px / rect.width - 0.5;
+          var y = py / rect.height - 0.5;
+          var rotateY = (x * 12).toFixed(2);
+          var rotateX = (-y * 12).toFixed(2);
+          wrap.style.transform =
+            "perspective(800px) rotateX(" + rotateX + "deg) rotateY(" + rotateY + "deg)";
+        }
       });
 
       wrap.addEventListener("pointerleave", function () {
-        wrap.style.transform = "perspective(700px) rotateX(0deg) rotateY(0deg)";
+        if (spotlight) {
+          spotlight.style.opacity = "0";
+        }
+        if (!reduced) {
+          wrap.style.transform = "perspective(800px) rotateX(0deg) rotateY(0deg)";
+        }
       });
     })();
   </script>
