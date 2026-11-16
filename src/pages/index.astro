@@ -139,12 +139,12 @@ const tickerItems = Array.from(
         <div
           id="hero-portrait-wrap"
           style="-webkit-mask-image: radial-gradient(ellipse 78% 95% at 50% 48%, #000 68%, transparent 100%); mask-image: radial-gradient(ellipse 78% 95% at 50% 48%, #000 68%, transparent 100%);"
-          class="group relative w-full max-w-[300px] sm:max-w-[340px] lg:max-w-[360px] select-none transition-transform duration-300 ease-out will-change-transform"
+          class="relative w-full max-w-[300px] sm:max-w-[340px] lg:max-w-[360px] select-none"
         >
           <img
             src={heroPortrait}
             alt={fullName}
-            class="aspect-[2/3] w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            class="aspect-[2/3] w-full object-contain"
           />
           <img
             id="hero-portrait-spotlight"
@@ -152,7 +152,7 @@ const tickerItems = Array.from(
             alt=""
             aria-hidden="true"
             style="-webkit-mask-image: radial-gradient(circle 145px at var(--mx, 50%) var(--my, 50%), #000 35%, transparent 100%); mask-image: radial-gradient(circle 145px at var(--mx, 50%) var(--my, 50%), #000 35%, transparent 100%);"
-            class="pointer-events-none absolute inset-0 aspect-[2/3] h-full w-full object-contain opacity-0 transition-opacity duration-200 group-hover:scale-[1.02]"
+            class="pointer-events-none absolute inset-0 aspect-[2/3] h-full w-full object-contain opacity-0 transition-opacity duration-200"
           />
         </div>
       </div>
@@ -383,37 +383,19 @@ const tickerItems = Array.from(
     (function () {
       var wrap = document.getElementById("hero-portrait-wrap");
       var spotlight = document.getElementById("hero-portrait-spotlight");
-      if (!wrap) return;
-      var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!wrap || !spotlight) return;
 
       wrap.addEventListener("pointermove", function (e) {
         var rect = wrap.getBoundingClientRect();
         var px = e.clientX - rect.left;
         var py = e.clientY - rect.top;
-
-        if (spotlight) {
-          spotlight.style.setProperty("--mx", px.toFixed(1) + "px");
-          spotlight.style.setProperty("--my", py.toFixed(1) + "px");
-          spotlight.style.opacity = "1";
-        }
-
-        if (!reduced) {
-          var x = px / rect.width - 0.5;
-          var y = py / rect.height - 0.5;
-          var rotateY = (x * 12).toFixed(2);
-          var rotateX = (-y * 12).toFixed(2);
-          wrap.style.transform =
-            "perspective(800px) rotateX(" + rotateX + "deg) rotateY(" + rotateY + "deg)";
-        }
+        spotlight.style.setProperty("--mx", px.toFixed(1) + "px");
+        spotlight.style.setProperty("--my", py.toFixed(1) + "px");
+        spotlight.style.opacity = "1";
       });
 
       wrap.addEventListener("pointerleave", function () {
-        if (spotlight) {
-          spotlight.style.opacity = "0";
-        }
-        if (!reduced) {
-          wrap.style.transform = "perspective(800px) rotateX(0deg) rotateY(0deg)";
-        }
+        spotlight.style.opacity = "0";
       });
     })();
   </script>
