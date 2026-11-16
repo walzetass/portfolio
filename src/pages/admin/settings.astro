@@ -26,8 +26,10 @@ function normalizeWhatsappNumber(raw: string): string {
 
 if (Astro.request.method === "POST") {
   const formData = await Astro.request.formData();
+  const rawFavicon = String(formData.get("favicon_url") ?? "").trim();
   const payload: GeneralSiteSettings = {
     site_name: String(formData.get("site_name") ?? "M. Ihwal Maulana").trim(),
+    favicon_url: rawFavicon || null,
     default_seo_title: String(formData.get("default_seo_title") ?? "").trim(),
     default_seo_description: String(formData.get("default_seo_description") ?? "").trim(),
     default_theme: (formData.get("default_theme")?.toString() as "light" | "dark" | "system") || "system",
@@ -241,6 +243,52 @@ const currentAccent = normalizeHexColor(settings.accent_color);
         </div>
       </div>
 
+      <div class="space-y-3 border-t border-[var(--border)] pt-5">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+            Favicon Website
+          </p>
+          <p class="mt-1 text-xs text-[var(--text-secondary)]">
+            Upload gambar ikon tab browser (PNG/WEBP/JPG) atau masukkan URL langsung. Kosongkan untuk memakai favicon default.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--border)] bg-[var(--bg)] p-1.5">
+            <img
+              id="favicon-preview"
+              src={settings.favicon_url || "/favicon.svg"}
+              alt="Preview favicon"
+              class="h-full w-full object-contain"
+            />
+          </div>
+          <input
+            id="favicon_url"
+            name="favicon_url"
+            type="text"
+            placeholder="/favicon.svg atau https://..."
+            value={settings.favicon_url ?? ""}
+            class="flex-1 min-w-[200px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+          />
+          <label class="cursor-pointer border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs uppercase tracking-wider hover:border-[var(--accent)]">
+            Upload Favicon
+            <input
+              id="favicon-upload-input"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/avif"
+              class="hidden"
+            />
+          </label>
+          <button
+            id="favicon-reset-btn"
+            type="button"
+            class="border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+        <p id="favicon-upload-status" class="font-mono text-[11px] text-[var(--text-secondary)]"></p>
+      </div>
+
       <div>
         <p class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-2">
           Visibilitas Navigasi Publik
@@ -295,5 +343,50 @@ const currentAccent = normalizeHexColor(settings.accent_color);
         if (c) syncColor(c);
       });
     });
+
+    var favInput = document.getElementById("favicon_url");
+    var favPreview = document.getElementById("favicon-preview");
+    var favFile = document.getElementById("favicon-upload-input");
+    var favReset = document.getElementById("favicon-reset-btn");
+    var favStatus = document.getElementById("favicon-upload-status");
+
+    if (favInput && favPreview) {
+      favInput.addEventListener("input", function (e) {
+        favPreview.src = e.target.value.trim() || "/favicon.svg";
+      });
+    }
+    if (favReset && favInput && favPreview) {
+      favReset.addEventListener("click", function () {
+        favInput.value = "";
+        favPreview.src = "/favicon.svg";
+        if (favStatus) favStatus.textContent = "Direset ke favicon default (klik Simpan Pengaturan untuk menerapkan).";
+      });
+    }
+    if (favFile && favInput && favPreview) {
+      favFile.addEventListener("change", async function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (favStatus) favStatus.textContent = "Mengunggah favicon...";
+        var fd = new FormData();
+        fd.append("file", file);
+        fd.append("bucket", "portfolio-public");
+        fd.append("folder", "branding");
+        try {
+          var res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+          var data = await res.json();
+          if (!res.ok) {
+            if (favStatus) favStatus.textContent = "Gagal: " + (data.error || "Upload error");
+            return;
+          }
+          if (data.public_url) {
+            favInput.value = data.public_url;
+            favPreview.src = data.public_url;
+            if (favStatus) favStatus.textContent = "Berhasil diunggah! Klik Simpan Pengaturan untuk menyimpan.";
+          }
+        } catch {
+          if (favStatus) favStatus.textContent = "Gagal terhubung ke server.";
+        }
+      });
+    }
   })();
 </script>
