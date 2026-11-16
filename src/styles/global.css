@@ -214,3 +214,7 @@ body {
 ::view-transition-new(root) {
   z-index: 9999;
 }
+
+html.venom-transitioning::view-transition-new(root) {
+  clip-path: url(#venom-reveal-clip);
+}
