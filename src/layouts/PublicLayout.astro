@@ -281,6 +281,12 @@ const accentForeground = getContrastForeground(accentColor);
       </div>
     </div>
 
+    <canvas
+      id="cursor-particles-canvas"
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-0 z-30"
+    ></canvas>
+
     <script is:inline>
       (function () {
         // 1. Theme toggle
@@ -426,6 +432,100 @@ const accentForeground = getContrastForeground(accentColor);
           window.addEventListener("keydown", function (e) {
             if (e.key === "Escape") closeBox();
           });
+        }
+
+        // 7. Cursor Trail Round Particles (disabled over #hero-portrait-wrap)
+        var pCanvas = document.getElementById("cursor-particles-canvas");
+        if (
+          pCanvas &&
+          window.matchMedia("(pointer: fine)").matches &&
+          !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          var ctx = pCanvas.getContext("2d");
+          if (ctx) {
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            var resizeCanvas = function () {
+              pCanvas.width = window.innerWidth * dpr;
+              pCanvas.height = window.innerHeight * dpr;
+              pCanvas.style.width = window.innerWidth + "px";
+              pCanvas.style.height = window.innerHeight + "px";
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            };
+            resizeCanvas();
+            window.addEventListener("resize", resizeCanvas);
+
+            var particles = [];
+            var rafRunning = false;
+            var lastSpawn = 0;
+
+            var getAccentColor = function () {
+              return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#B9F05A";
+            };
+            var getMutedColor = function () {
+              return document.documentElement.classList.contains("dark") ? "#A1A39C" : "#737373";
+            };
+
+            var renderParticles = function () {
+              ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+              for (var i = particles.length - 1; i >= 0; i--) {
+                var p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.024;
+                if (p.life <= 0) {
+                  particles.splice(i, 1);
+                  continue;
+                }
+                ctx.globalAlpha = p.life * 0.75;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r * (0.4 + p.life * 0.6), 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.globalAlpha = 1;
+              if (particles.length > 0) {
+                requestAnimationFrame(renderParticles);
+              } else {
+                rafRunning = false;
+              }
+            };
+
+            window.addEventListener(
+              "pointermove",
+              function (e) {
+                var target = e.target;
+                if (target && target.closest && target.closest("#hero-portrait-wrap")) {
+                  return;
+                }
+                var now = performance.now();
+                if (now - lastSpawn < 18) return;
+                lastSpawn = now;
+
+                var accent = getAccentColor();
+                var muted = getMutedColor();
+                var count = 2;
+                for (var i = 0; i < count; i++) {
+                  particles.push({
+                    x: e.clientX + (Math.random() - 0.5) * 10,
+                    y: e.clientY + (Math.random() - 0.5) * 10,
+                    vx: (Math.random() - 0.5) * 0.9,
+                    vy: (Math.random() - 0.5) * 0.9 - 0.25,
+                    r: 1.8 + Math.random() * 2.2,
+                    life: 1,
+                    color: i === 0 ? accent : muted,
+                  });
+                }
+                if (particles.length > 60) {
+                  particles.splice(0, particles.length - 60);
+                }
+                if (!rafRunning) {
+                  rafRunning = true;
+                  requestAnimationFrame(renderParticles);
+                }
+              },
+              { passive: true }
+            );
+          }
         }
       })();
     </script>
