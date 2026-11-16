@@ -122,22 +122,16 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
         ) : null}
       </div>
 
-      <div data-reveal="scale" data-delay="100" class="lg:col-span-5">
-        <div class="group relative overflow-hidden rounded-lg border border-border bg-surface p-2 transition-colors duration-300 hover:border-foreground/40">
-          <div class="overflow-hidden rounded">
-            <img
-              src={heroPortrait}
-              alt={fullName}
-              class="aspect-[4/5] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-            />
-          </div>
-          <div class="mt-2 flex items-center justify-between px-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-            <span>{fullName}</span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-              {profile?.location ?? "ID"}
-            </span>
-          </div>
+      <div data-reveal="scale" data-delay="100" class="flex justify-center lg:col-span-5 lg:justify-end">
+        <div
+          id="hero-portrait-wrap"
+          class="group relative w-full max-w-[220px] sm:max-w-[250px] transition-transform duration-300 ease-out will-change-transform"
+        >
+          <img
+            src={heroPortrait}
+            alt={fullName}
+            class="aspect-[4/5] w-full object-contain grayscale-[75%] contrast-[1.05] transition-all duration-500 ease-out group-hover:scale-[1.06] group-hover:grayscale-0 group-hover:contrast-100 group-hover:drop-shadow-[0_18px_28px_rgba(0,0,0,0.22)] dark:group-hover:drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+          />
         </div>
       </div>
     </section>
@@ -342,6 +336,26 @@ const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
       }
 
       setTimeout(tick, 1800);
+    })();
+
+    (function () {
+      var wrap = document.getElementById("hero-portrait-wrap");
+      if (!wrap) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      wrap.addEventListener("pointermove", function (e) {
+        var rect = wrap.getBoundingClientRect();
+        var x = (e.clientX - rect.left) / rect.width - 0.5;
+        var y = (e.clientY - rect.top) / rect.height - 0.5;
+        var rotateY = (x * 16).toFixed(2);
+        var rotateX = (-y * 16).toFixed(2);
+        wrap.style.transform =
+          "perspective(700px) rotateX(" + rotateX + "deg) rotateY(" + rotateY + "deg)";
+      });
+
+      wrap.addEventListener("pointerleave", function () {
+        wrap.style.transform = "perspective(700px) rotateX(0deg) rotateY(0deg)";
+      });
     })();
   </script>
 </PublicLayout>
