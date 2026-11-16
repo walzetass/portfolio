@@ -214,6 +214,8 @@ export interface GeneralSiteSettings {
   og_image_url?: string | null;
   default_theme: "light" | "dark" | "system";
   accent_color?: string;
+  whatsapp_number?: string;
+  whatsapp_message?: string;
   footer_text: string;
   nav_visibility: {
     about: boolean;

@@ -17,6 +17,13 @@ if (!admin) {
 let notice: string | null = null;
 let errorMessage: string | null = null;
 
+function normalizeWhatsappNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  return digits;
+}
+
 if (Astro.request.method === "POST") {
   const formData = await Astro.request.formData();
   const payload: GeneralSiteSettings = {
@@ -25,6 +32,8 @@ if (Astro.request.method === "POST") {
     default_seo_description: String(formData.get("default_seo_description") ?? "").trim(),
     default_theme: (formData.get("default_theme")?.toString() as "light" | "dark" | "system") || "system",
     accent_color: normalizeHexColor(formData.get("accent_color")?.toString()),
+    whatsapp_number: normalizeWhatsappNumber(String(formData.get("whatsapp_number") ?? "")),
+    whatsapp_message: String(formData.get("whatsapp_message") ?? "").trim(),
     footer_text: String(formData.get("footer_text") ?? "").trim(),
     nav_visibility: {
       about: formData.get("nav_about") === "true",
@@ -191,6 +200,45 @@ const currentAccent = normalizeHexColor(settings.accent_color);
           Teks Footer
         </label>
         <input id="footer_text" name="footer_text" type="text" value={settings.footer_text} class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+      </div>
+
+      <div class="space-y-4 border-t border-[var(--border)] pt-5">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+            Tombol WhatsApp Melayang
+          </p>
+          <p class="mt-1 text-xs text-[var(--text-secondary)]">
+            Isi nomor WhatsApp (misal <code>081234567890</code> atau <code>6281234567890</code>) untuk menampilkan tombol WA melayang di pojok kanan bawah website. Kosongkan untuk menyembunyikan.
+          </p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="whatsapp_number" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+              Nomor WhatsApp
+            </label>
+            <input
+              id="whatsapp_number"
+              name="whatsapp_number"
+              type="text"
+              placeholder="6281234567890"
+              value={settings.whatsapp_number ?? ""}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-sm"
+            />
+          </div>
+          <div>
+            <label for="whatsapp_message" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+              Pesan Pembuka Otomatis
+            </label>
+            <input
+              id="whatsapp_message"
+              name="whatsapp_message"
+              type="text"
+              placeholder="Halo, saya ingin berdiskusi tentang project..."
+              value={settings.whatsapp_message ?? ""}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
       </div>
 
       <div>
