@@ -108,7 +108,7 @@ const accentForeground = getContrastForeground(accentColor);
         <!-- Expanded Floating Glass Bar -->
         <div
           id="floating-nav-expanded"
-          class="flex h-12 items-center justify-between gap-4 px-4 sm:px-5 transition-all duration-300 ease-out"
+          class="flex h-12 items-center justify-between gap-6 px-5 sm:px-7 transition-all duration-300 ease-out"
         >
           <a
             href="/"
@@ -118,7 +118,7 @@ const accentForeground = getContrastForeground(accentColor);
             <span class="whitespace-nowrap">{settings.site_name}</span>
           </a>
 
-          <nav aria-label="Primary navigation" class="hidden items-center gap-4 lg:flex">
+          <nav aria-label="Primary navigation" class="hidden items-center gap-6 xl:gap-8 lg:flex">
             {
               links.map((link) => (
                 <a
@@ -137,7 +137,7 @@ const accentForeground = getContrastForeground(accentColor);
             }
           </nav>
 
-          <div class="flex shrink-0 items-center gap-2">
+          <div class="flex shrink-0 items-center gap-3">
             <button
               id="lang-toggle-btn"
               type="button"
