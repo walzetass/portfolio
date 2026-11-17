@@ -183,26 +183,54 @@ REFERENSI SKEMA PAYLOAD:
       };
     });
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents,
-          generationConfig: {
-            temperature: 0.4,
-            responseMimeType: "application/json",
-          },
-        }),
-      }
-    );
+    const models = [
+      "gemini-3-flash-preview",
+      "gemini-3.1-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-flash-latest",
+    ];
 
-    const geminiJson = await geminiRes.json();
-    if (!geminiRes.ok) {
-      const errMsg = geminiJson?.error?.message || "Gagal memanggil Gemini API.";
-      return new Response(JSON.stringify({ error: errMsg }), {
+    let geminiJson: {
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+      error?: { code?: number; message?: string };
+    } | null = null;
+    let lastErrorMsg = "Gagal memanggil Gemini API.";
+
+    for (const model of models) {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            generationConfig: {
+              temperature: 0.4,
+              responseMimeType: "application/json",
+            },
+          }),
+        }
+      );
+
+      const json = await geminiRes.json();
+      if (geminiRes.ok) {
+        geminiJson = json;
+        break;
+      }
+
+      lastErrorMsg = json?.error?.message || `Gemini error (${geminiRes.status})`;
+      // Retry next fallback model on 404 (deprecated/unavailable) or 503 (high demand)
+      if (geminiRes.status !== 404 && geminiRes.status !== 503) {
+        return new Response(JSON.stringify({ error: lastErrorMsg }), {
+          status: 502,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    if (!geminiJson) {
+      return new Response(JSON.stringify({ error: lastErrorMsg }), {
         status: 502,
         headers: { "Content-Type": "application/json" },
       });
