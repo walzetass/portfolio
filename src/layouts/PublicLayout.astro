@@ -64,6 +64,11 @@ const waHref = waNumber
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
     <link rel="icon" href={settings.favicon_url || "/favicon.svg"} />
+    <link rel="canonical" href={`${siteOrigin.replace(/\/+$/, "")}${pathname}`} />
+    <meta
+      name="google-site-verification"
+      content="y_UOKG3r94WE6QoRmnr2U2hBD3jSy2Byn38Y4IDr7_g"
+    />
     <meta name="description" content={pageDesc} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={pageDesc} />
@@ -71,6 +76,16 @@ const waHref = waNumber
     <meta property="og:image" content={resolvedOgImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={resolvedOgImage} />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Person",
+        name: settings.site_name,
+        url: siteOrigin,
+        sameAs: socialLinks.map((s) => s.url),
+      })}
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
