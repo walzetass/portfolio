@@ -11,13 +11,13 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
 ---
 
 <AdminLayout title="AI Assistant" userEmail={admin.user.email ?? "owner"}>
-  <div class="flex flex-col gap-5 h-[calc(100vh-8.5rem)] min-h-[540px]">
-    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4 shrink-0">
+  <div class="flex flex-col gap-4 h-[calc(100vh-8rem)] min-h-[520px]">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3 shrink-0">
       <div>
         <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
           Gemini 3 Flash · Multimodal CMS Copilot
         </p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight">AI Assistant</h1>
+        <h1 class="mt-0.5 text-xl font-bold tracking-tight sm:text-2xl">AI Assistant</h1>
       </div>
       <button
         id="ai-reset-btn"
@@ -35,7 +35,7 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
       >
         <p class="font-semibold">GEMINI_API_KEY belum terpasang</p>
         <p class="mt-1 text-xs text-[var(--text-secondary)]">
-          Ambil API key gratis dari Google AI Studio, lalu tambahkan <code>GEMINI_API_KEY=...</code> di <code>.env.local</code> dan <strong>Vercel → Environment Variables</strong>.
+          Tambahkan <code>GEMINI_API_KEY=...</code> di <code>.env.local</code> dan <strong>Vercel → Environment Variables</strong>.
         </p>
       </div>
     )}
@@ -58,36 +58,36 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
       </button>
       <button
         type="button"
-        data-prompt="Cek dan audit konten portfolio saya saat ini, bagian mana saja yang masih kosong atau perlu dilengkapi?"
+        data-prompt="Audit konten portfolio saya saat ini, bagian mana saja yang masih kosong atau perlu dilengkapi?"
         class="border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs hover:border-[var(--accent)] cursor-pointer"
       >
-        Audit Konten Portfolio
+        Audit Konten
       </button>
       <button
         type="button"
         data-prompt="Ubah pengaturan website (warna tema / WhatsApp / SEO): "
         class="border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs hover:border-[var(--accent)] cursor-pointer"
       >
-        Ubah Pengaturan Situs
+        Ubah Pengaturan
       </button>
     </div>
 
     <!-- Chat History -->
     <div
       id="ai-chat-log"
-      class="flex-1 overflow-y-auto border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6 space-y-4"
+      class="min-h-0 flex-1 overflow-y-auto border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-4"
     >
-      <div class="max-w-2xl border border-[var(--border)] bg-[var(--bg)] p-4 text-sm space-y-2">
+      <div class="max-w-2xl rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4 text-sm space-y-2">
         <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
           AI Assistant
         </p>
         <p class="leading-relaxed">
-          Halo! Saya siap membantu mengelola seluruh isi website kamu—mulai dari menambah/mengedit/menghapus
-          <strong>Project</strong>, <strong>Games Lab</strong>, <strong>Skills</strong>, <strong>Pengalaman</strong>,
-          <strong>Sertifikat</strong>, <strong>Profil</strong>, hingga <strong>Pengaturan Tema &amp; WhatsApp</strong>.
+          Halo! Saya siap membantu mengelola seluruh isi website kamu—<strong>Projects</strong>,
+          <strong>Games Lab</strong>, <strong>Skills</strong>, <strong>Pengalaman</strong>,
+          <strong>Sertifikat</strong>, <strong>Profil</strong>, dan <strong>Pengaturan</strong>.
         </p>
         <p class="text-xs text-[var(--text-secondary)]">
-          Tip: Kamu bisa langsung upload <strong>screenshot</strong> + tulis judul project saja. Saya akan menganalisa tampilannya lalu bertanya detail (Fullstack/Android/Web, tech stack, link demo/repo) sebelum menyimpannya ke database.
+          Cukup upload <strong>screenshot</strong> + tulis judulnya. Saya akan menganalisa dan memberi <strong>pilihan checkbox</strong> supaya kamu tinggal klik tanpa perlu mengetik panjang.
         </p>
       </div>
     </div>
@@ -95,10 +95,10 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
     <!-- Pending Screenshot Preview -->
     <div
       id="ai-image-preview-bar"
-      class="hidden shrink-0 items-center justify-between gap-3 border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5"
+      class="hidden shrink-0 items-center justify-between gap-3 border border-[var(--border)] bg-[var(--surface)] px-4 py-2"
     >
       <div class="flex items-center gap-3 min-w-0">
-        <img id="ai-image-thumb" src="" alt="Preview screenshot" class="h-12 w-16 object-cover border border-[var(--border)]" />
+        <img id="ai-image-thumb" src="" alt="Preview screenshot" class="h-11 w-14 object-cover border border-[var(--border)]" />
         <div class="min-w-0">
           <p id="ai-image-name" class="truncate text-xs font-medium"></p>
           <p id="ai-image-status" class="font-mono text-[11px] text-[var(--text-secondary)]"></p>
@@ -137,14 +137,14 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
         id="ai-text-input"
         type="text"
         autocomplete="off"
-        placeholder="Tulis perintah atau judul project... (misal: Ini project kasir Web, saya kasih SS-nya)"
+        placeholder="Tulis perintah atau judul project... (misal: Ini project kasir, saya kasih SS-nya)"
         class="h-11 flex-1 border border-[var(--border)] bg-[var(--surface)] px-4 text-sm focus:border-[var(--accent)] focus:outline-none"
       />
 
       <button
         id="ai-send-btn"
         type="submit"
-        class="h-11 shrink-0 bg-[var(--accent)] px-6 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
+        class="h-11 shrink-0 bg-[var(--accent)] px-6 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--accent-foreground)] transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
       >
         Kirim →
       </button>
@@ -169,7 +169,7 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
     if (!chatLog || !chatForm || !textInput || !sendBtn) return;
 
     let history = [];
-    let pendingImage = null; // { publicUrl, base64, mimeType, thumbUrl }
+    let pendingImage = null;
 
     document.querySelectorAll("button[data-prompt]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -268,15 +268,322 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
       });
     }
 
-    function appendMessage(role, text, imgUrl, proposedAction) {
+    function showThinkingBubble() {
+      const wrap = document.createElement("div");
+      wrap.id = "ai-thinking-bubble";
+      wrap.className = "flex justify-start";
+
+      const box = document.createElement("div");
+      box.className = "max-w-md rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs space-y-1.5";
+
+      const row = document.createElement("div");
+      row.className = "flex items-center gap-2";
+
+      const dots = document.createElement("span");
+      dots.className = "inline-flex items-center gap-1";
+      [0, 150, 300].forEach((delay) => {
+        const d = document.createElement("span");
+        d.className = "h-1.5 w-1.5 rounded-full bg-[var(--accent)] animate-bounce";
+        d.style.animationDelay = delay + "ms";
+        dots.appendChild(d);
+      });
+
+      const statusText = document.createElement("span");
+      statusText.className = "font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]";
+      statusText.textContent = "AI sedang berpikir & menganalisa...";
+
+      row.appendChild(dots);
+      row.appendChild(statusText);
+      box.appendChild(row);
+      wrap.appendChild(box);
+      chatLog.appendChild(wrap);
+      chatLog.scrollTop = chatLog.scrollHeight;
+
+      const phases = [
+        "AI sedang berpikir & menganalisa...",
+        "Memeriksa konteks konten website...",
+        "Menyiapkan pertanyaan & draf rapi...",
+      ];
+      let pIdx = 0;
+      const timer = setInterval(() => {
+        pIdx = (pIdx + 1) % phases.length;
+        statusText.textContent = phases[pIdx];
+      }, 1500);
+
+      return () => {
+        clearInterval(timer);
+        wrap.remove();
+      };
+    }
+
+    function renderQuickOptions(container, quickOptions) {
+      if (!Array.isArray(quickOptions) || quickOptions.length === 0) return;
+
+      const panel = document.createElement("div");
+      panel.className = "rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 space-y-4";
+
+      const header = document.createElement("p");
+      header.className = "font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]";
+      header.textContent = "Pilih Cepat (Centang yang Sesuai)";
+      panel.appendChild(header);
+
+      const selectedByGroup = {};
+
+      quickOptions.forEach((group, gIdx) => {
+        const groupKey = group.id || `group_${gIdx}`;
+        selectedByGroup[groupKey] = new Set();
+
+        const gWrap = document.createElement("div");
+        gWrap.className = "space-y-2";
+
+        const gLabel = document.createElement("p");
+        gLabel.className = "text-xs font-semibold";
+        gLabel.textContent = group.label + (group.multiple ? " (bisa pilih lebih dari satu)" : "");
+        gWrap.appendChild(gLabel);
+
+        const chips = document.createElement("div");
+        chips.className = "flex flex-wrap gap-2";
+
+        (group.options || []).forEach((opt) => {
+          const btn = document.createElement("label");
+          btn.className =
+            "inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs cursor-pointer transition hover:border-[var(--accent)] select-none";
+
+          const input = document.createElement("input");
+          input.type = group.multiple ? "checkbox" : "radio";
+          input.name = `ai_opt_${Date.now()}_${gIdx}`;
+          input.value = opt;
+          input.className = "h-3.5 w-3.5 accent-[var(--accent)]";
+
+          input.addEventListener("change", () => {
+            if (!group.multiple) {
+              selectedByGroup[groupKey].clear();
+              chips.querySelectorAll("label").forEach((lbl) => {
+                lbl.classList.remove("border-[var(--accent)]", "bg-[var(--accent)]/15", "font-medium");
+              });
+            }
+            if (input.checked) {
+              selectedByGroup[groupKey].add(opt);
+              btn.classList.add("border-[var(--accent)]", "bg-[var(--accent)]/15", "font-medium");
+            } else {
+              selectedByGroup[groupKey].delete(opt);
+              btn.classList.remove("border-[var(--accent)]", "bg-[var(--accent)]/15", "font-medium");
+            }
+          });
+
+          const span = document.createElement("span");
+          span.textContent = opt;
+
+          btn.appendChild(input);
+          btn.appendChild(span);
+          chips.appendChild(btn);
+        });
+
+        gWrap.appendChild(chips);
+        panel.appendChild(gWrap);
+      });
+
+      const extraInput = document.createElement("input");
+      extraInput.type = "text";
+      extraInput.placeholder = "Catatan / link GitHub atau Demo (opsional)...";
+      extraInput.className =
+        "w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs focus:border-[var(--accent)] focus:outline-none";
+      panel.appendChild(extraInput);
+
+      const submitChoicesBtn = document.createElement("button");
+      submitChoicesBtn.type = "button";
+      submitChoicesBtn.className =
+        "bg-[var(--accent)] text-[var(--accent-foreground)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer transition hover:opacity-90";
+      submitChoicesBtn.textContent = "Kirim Pilihan →";
+
+      submitChoicesBtn.addEventListener("click", () => {
+        const lines = [];
+        quickOptions.forEach((group, gIdx) => {
+          const groupKey = group.id || `group_${gIdx}`;
+          const vals = Array.from(selectedByGroup[groupKey] || []);
+          if (vals.length > 0) {
+            lines.push(`${group.label}: ${vals.join(", ")}`);
+          }
+        });
+        const extra = extraInput.value.trim();
+        if (extra) lines.push(`Catatan/Link: ${extra}`);
+        if (lines.length === 0) return;
+
+        submitChoicesBtn.disabled = true;
+        submitChoicesBtn.textContent = "Terkirim ✓";
+        sendUserPrompt(lines.join("\n"));
+      });
+
+      panel.appendChild(submitChoicesBtn);
+      container.appendChild(panel);
+    }
+
+    function renderActionCard(container, proposedAction) {
+      const p = proposedAction.payload || {};
+      const card = document.createElement("div");
+      card.className = proposedAction.danger
+        ? "rounded-lg border border-red-500/40 bg-red-500/10 p-4 space-y-3"
+        : "rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3";
+
+      const topRow = document.createElement("div");
+      topRow.className = "flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5";
+
+      const badge = document.createElement("span");
+      badge.className = "font-mono text-[11px] font-semibold uppercase tracking-wider";
+      badge.textContent = proposedAction.type.replace(/_/g, " ");
+      topRow.appendChild(badge);
+
+      if (p.publication_status) {
+        const st = document.createElement("span");
+        st.className = "border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] uppercase";
+        st.textContent = String(p.publication_status);
+        topRow.appendChild(st);
+      }
+      card.appendChild(topRow);
+
+      // Clean visual preview instead of raw JSON wall
+      const previewRow = document.createElement("div");
+      previewRow.className = "flex flex-col sm:flex-row gap-3 items-start";
+
+      if (p.cover_url && typeof p.cover_url === "string") {
+        const thumb = document.createElement("img");
+        thumb.src = p.cover_url;
+        thumb.alt = String(p.title || "Cover");
+        thumb.className = "h-20 w-28 shrink-0 rounded border border-[var(--border)] object-cover";
+        previewRow.appendChild(thumb);
+      }
+
+      const info = document.createElement("div");
+      info.className = "min-w-0 flex-1 space-y-1.5";
+
+      const titleText = p.title || p.name || p.position || proposedAction.summary;
+      if (titleText) {
+        const h = document.createElement("p");
+        h.className = "text-sm font-semibold";
+        h.textContent = String(titleText);
+        info.appendChild(h);
+      }
+
+      if (p.category || p.genre || p.organization || p.issuer) {
+        const meta = document.createElement("p");
+        meta.className = "font-mono text-xs text-[var(--text-secondary)]";
+        meta.textContent = [p.category, p.genre, p.organization, p.issuer, p.project_status]
+          .filter(Boolean)
+          .join(" · ");
+        info.appendChild(meta);
+      }
+
+      if (p.short_description || p.description) {
+        const desc = document.createElement("p");
+        desc.className = "text-xs text-[var(--text-secondary)] line-clamp-3";
+        desc.textContent = String(p.short_description || p.description);
+        info.appendChild(desc);
+      }
+
+      if (Array.isArray(p.technology_names) && p.technology_names.length > 0) {
+        const tags = document.createElement("div");
+        tags.className = "flex flex-wrap gap-1.5 pt-1";
+        p.technology_names.forEach((tech) => {
+          const chip = document.createElement("span");
+          chip.className = "border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px]";
+          chip.textContent = String(tech);
+          tags.appendChild(chip);
+        });
+        info.appendChild(tags);
+      }
+
+      previewRow.appendChild(info);
+      card.appendChild(previewRow);
+
+      // Collapsible technical JSON
+      const details = document.createElement("details");
+      details.className = "text-xs";
+      const summary = document.createElement("summary");
+      summary.className = "cursor-pointer font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]";
+      summary.textContent = "Lihat Detail Teknis (JSON)";
+      const pre = document.createElement("pre");
+      pre.className =
+        "mt-2 max-h-40 overflow-auto border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]";
+      pre.textContent = JSON.stringify(p, null, 2);
+      details.appendChild(summary);
+      details.appendChild(pre);
+      card.appendChild(details);
+
+      const actionRow = document.createElement("div");
+      actionRow.className = "flex flex-wrap items-center gap-3 pt-1";
+
+      const applyBtn = document.createElement("button");
+      applyBtn.type = "button";
+      applyBtn.className = proposedAction.danger
+        ? "bg-red-600 text-white px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer"
+        : "bg-[var(--accent)] text-[var(--accent-foreground)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer";
+      applyBtn.textContent = proposedAction.danger ? "Ya, Hapus Permanen" : "Terapkan ke Database";
+
+      const statusMsg = document.createElement("span");
+      statusMsg.className = "font-mono text-xs text-[var(--text-secondary)]";
+
+      let dangerArmed = false;
+      applyBtn.addEventListener("click", async () => {
+        if (proposedAction.danger && !dangerArmed) {
+          dangerArmed = true;
+          applyBtn.textContent = "Klik Lagi untuk Konfirmasi Hapus";
+          setTimeout(() => {
+            if (dangerArmed && !applyBtn.disabled) {
+              dangerArmed = false;
+              applyBtn.textContent = "Ya, Hapus Permanen";
+            }
+          }, 4000);
+          return;
+        }
+        applyBtn.disabled = true;
+        applyBtn.textContent = "Menyimpan...";
+        try {
+          const res = await fetch("/api/admin/assistant-apply", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: proposedAction.type,
+              payload: p,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            statusMsg.textContent = "Gagal: " + (data.error || "Error");
+            applyBtn.disabled = false;
+            applyBtn.textContent = "Coba Lagi";
+            return;
+          }
+          applyBtn.textContent = "Tersimpan ✓";
+          statusMsg.textContent = data.message + " ";
+          if (data.link) {
+            const linkEl = document.createElement("a");
+            linkEl.href = data.link;
+            linkEl.className = "underline ml-1";
+            linkEl.textContent = "Lihat Halaman →";
+            statusMsg.appendChild(linkEl);
+          }
+        } catch {
+          statusMsg.textContent = "Gagal terhubung ke server.";
+          applyBtn.disabled = false;
+          applyBtn.textContent = "Coba Lagi";
+        }
+      });
+
+      actionRow.appendChild(applyBtn);
+      actionRow.appendChild(statusMsg);
+      card.appendChild(actionRow);
+      container.appendChild(card);
+    }
+
+    function appendMessage(role, text, imgUrl, quickOptions, proposedAction, animateTyping = false) {
       const wrap = document.createElement("div");
       wrap.className = role === "user" ? "flex justify-end" : "flex justify-start";
 
       const bubble = document.createElement("div");
       bubble.className =
         role === "user"
-          ? "max-w-2xl border border-[var(--accent)]/60 bg-[var(--accent)]/12 p-4 text-sm space-y-2.5"
-          : "max-w-2xl w-full border border-[var(--border)] bg-[var(--bg)] p-4 text-sm space-y-3";
+          ? "max-w-2xl rounded-lg border border-[var(--accent)]/60 bg-[var(--accent)]/12 p-4 text-sm space-y-2.5"
+          : "max-w-3xl w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4 text-sm space-y-3";
 
       const label = document.createElement("p");
       label.className = "font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]";
@@ -293,119 +600,50 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
 
       const body = document.createElement("p");
       body.className = "whitespace-pre-wrap leading-relaxed";
-      body.textContent = text;
       bubble.appendChild(body);
-
-      if (proposedAction && proposedAction.type) {
-        const card = document.createElement("div");
-        card.className = proposedAction.danger
-          ? "border border-red-500/40 bg-red-500/10 p-4 space-y-3"
-          : "border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3";
-
-        const badge = document.createElement("p");
-        badge.className = "font-mono text-[11px] font-semibold uppercase tracking-wider";
-        badge.textContent = `USULAN AKSI: ${proposedAction.type}`;
-        card.appendChild(badge);
-
-        const sum = document.createElement("p");
-        sum.className = "text-xs font-medium";
-        sum.textContent = proposedAction.summary || "";
-        card.appendChild(sum);
-
-        const pre = document.createElement("pre");
-        pre.className =
-          "max-h-48 overflow-auto border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]";
-        pre.textContent = JSON.stringify(proposedAction.payload, null, 2);
-        card.appendChild(pre);
-
-        const actionRow = document.createElement("div");
-        actionRow.className = "flex flex-wrap items-center gap-3 pt-1";
-
-        const applyBtn = document.createElement("button");
-        applyBtn.type = "button";
-        applyBtn.className = proposedAction.danger
-          ? "bg-red-600 text-white px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer"
-          : "bg-[var(--accent)] text-[#171717] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer";
-        applyBtn.textContent = proposedAction.danger ? "Ya, Hapus Permanen" : "Terapkan ke Database";
-
-        const statusMsg = document.createElement("span");
-        statusMsg.className = "font-mono text-xs text-[var(--text-secondary)]";
-
-        let dangerArmed = false;
-        applyBtn.addEventListener("click", async () => {
-          if (proposedAction.danger && !dangerArmed) {
-            dangerArmed = true;
-            applyBtn.textContent = "Klik Lagi untuk Konfirmasi Hapus";
-            setTimeout(() => {
-              if (dangerArmed && !applyBtn.disabled) {
-                dangerArmed = false;
-                applyBtn.textContent = "Ya, Hapus Permanen";
-              }
-            }, 4000);
-            return;
-          }
-          applyBtn.disabled = true;
-          applyBtn.textContent = "Menyimpan...";
-          try {
-            const res = await fetch("/api/admin/assistant-apply", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                type: proposedAction.type,
-                payload: proposedAction.payload,
-              }),
-            });
-            const data = await res.json();
-            if (!res.ok) {
-              statusMsg.textContent = "Gagal: " + (data.error || "Error");
-              applyBtn.disabled = false;
-              applyBtn.textContent = "Coba Lagi";
-              return;
-            }
-            applyBtn.textContent = "Tersimpan ✓";
-            statusMsg.textContent = data.message + " ";
-            if (data.link) {
-              const linkEl = document.createElement("a");
-              linkEl.href = data.link;
-              linkEl.className = "underline ml-1";
-              linkEl.textContent = "Lihat Halaman →";
-              statusMsg.appendChild(linkEl);
-            }
-          } catch {
-            statusMsg.textContent = "Gagal terhubung ke server.";
-            applyBtn.disabled = false;
-            applyBtn.textContent = "Coba Lagi";
-          }
-        });
-
-        actionRow.appendChild(applyBtn);
-        actionRow.appendChild(statusMsg);
-        card.appendChild(actionRow);
-        bubble.appendChild(card);
-      }
 
       wrap.appendChild(bubble);
       chatLog.appendChild(wrap);
       chatLog.scrollTop = chatLog.scrollHeight;
+
+      const renderAttachments = () => {
+        if (quickOptions && quickOptions.length > 0) {
+          renderQuickOptions(bubble, quickOptions);
+        }
+        if (proposedAction && proposedAction.type) {
+          renderActionCard(bubble, proposedAction);
+        }
+        chatLog.scrollTop = chatLog.scrollHeight;
+      };
+
+      if (animateTyping && role === "assistant" && text.length > 0) {
+        let i = 0;
+        const step = Math.max(2, Math.ceil(text.length / 45));
+        const cursor = document.createElement("span");
+        cursor.className = "ml-0.5 inline-block h-3.5 w-[2px] translate-y-[2px] animate-pulse bg-[var(--accent)]";
+        body.appendChild(cursor);
+
+        const typeTick = () => {
+          i = Math.min(text.length, i + step);
+          body.textContent = text.slice(0, i);
+          body.appendChild(cursor);
+          chatLog.scrollTop = chatLog.scrollHeight;
+          if (i < text.length) {
+            requestAnimationFrame(typeTick);
+          } else {
+            cursor.remove();
+            renderAttachments();
+          }
+        };
+        requestAnimationFrame(typeTick);
+      } else {
+        body.textContent = text;
+        renderAttachments();
+      }
     }
 
-    if (resetBtn) {
-      resetBtn.addEventListener("click", () => {
-        history = [];
-        clearPendingImage();
-        chatLog.innerHTML = "";
-        appendMessage(
-          "assistant",
-          "Percakapan baru dimulai. Kirim screenshot, judul project, atau perintah apa saja yang ingin kamu ubah di website.",
-          null,
-          null
-        );
-      });
-    }
-
-    chatForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const text = textInput.value.trim();
+    async function sendUserPrompt(customText) {
+      const text = (customText ?? textInput.value).trim();
       if (!text && !pendingImage) return;
 
       const userMsg = {
@@ -417,13 +655,15 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
       };
 
       const thumbForUi = pendingImage?.thumbUrl || pendingImage?.publicUrl || null;
-      appendMessage("user", userMsg.text, thumbForUi, null);
+      appendMessage("user", userMsg.text, thumbForUi, null, null, false);
       history.push(userMsg);
 
-      textInput.value = "";
+      if (!customText) textInput.value = "";
       clearPendingImage();
       sendBtn.disabled = true;
       sendBtn.textContent = "Berpikir...";
+
+      const stopThinking = showThinkingBubble();
 
       try {
         const res = await fetch("/api/admin/assistant", {
@@ -432,19 +672,49 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
           body: JSON.stringify({ messages: history }),
         });
         const data = await res.json();
+        stopThinking();
         if (!res.ok) {
-          appendMessage("assistant", "Error: " + (data.error || "Gagal memproses."), null, null);
+          appendMessage("assistant", "Error: " + (data.error || "Gagal memproses."), null, null, null, false);
         } else {
           const replyText = data.reply || "Selesai.";
           history.push({ role: "assistant", text: replyText });
-          appendMessage("assistant", replyText, null, data.proposed_action || null);
+          appendMessage(
+            "assistant",
+            replyText,
+            null,
+            data.quick_options || null,
+            data.proposed_action || null,
+            true
+          );
         }
       } catch {
-        appendMessage("assistant", "Gagal terhubung ke server AI.", null, null);
+        stopThinking();
+        appendMessage("assistant", "Gagal terhubung ke server AI.", null, null, null, false);
       } finally {
         sendBtn.disabled = false;
         sendBtn.textContent = "Kirim →";
       }
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        history = [];
+        clearPendingImage();
+        chatLog.innerHTML = "";
+        appendMessage(
+          "assistant",
+          "Percakapan baru dimulai. Kirim screenshot, judul project, atau perintah apa saja yang ingin kamu ubah di website.",
+          null,
+          null,
+          null,
+          false
+        );
+      });
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendUserPrompt();
     });
   })();
 </script>
