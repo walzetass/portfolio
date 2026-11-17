@@ -2,10 +2,32 @@ import type { APIRoute } from "astro";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getEnv } from "@/lib/env";
 
-export const GET: APIRoute = async ({ cookies, request }) => {
-  const baseUrl = getEnv("NEXT_PUBLIC_SITE_URL") || "http://localhost:4321";
+function resolveBaseUrl(request: Request, url: URL): string {
+  const configured = getEnv("NEXT_PUBLIC_SITE_URL")?.trim();
+  if (configured && !configured.includes("localhost") && !configured.includes("127.0.0.1")) {
+    return configured.replace(/\/+$/, "");
+  }
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+  if (forwardedHost) {
+    return `${forwardedProto}://${forwardedHost}`.replace(/\/+$/, "");
+  }
+  return url.origin.replace(/\/+$/, "");
+}
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+export const GET: APIRoute = async ({ cookies, request, url }) => {
+  const baseUrl = resolveBaseUrl(request, url);
   const staticPaths = [
-    "",
+    "/",
     "/about",
     "/skills",
     "/projects",
@@ -32,11 +54,14 @@ export const GET: APIRoute = async ({ cookies, request }) => {
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
+${urls.map((u) => `  <url><loc>${escapeXml(u)}</loc></url>`).join("\n")}
 </urlset>`;
 
   return new Response(xml, {
     status: 200,
-    headers: { "Content-Type": "application/xml; charset=utf-8" },
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=3600",
+    },
   });
 };
