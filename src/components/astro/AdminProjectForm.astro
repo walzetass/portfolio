@@ -73,14 +73,13 @@ const galleryText = (project?.project_images ?? [])
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
             <label for="slug" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-              Slug URL *
+              Slug URL (otomatis jika kosong)
             </label>
             <input
               id="slug"
               name="slug"
               type="text"
-              required
-              pattern="[a-z0-9-]+"
+              pattern="[a-z0-9-]*"
               value={project?.slug ?? ""}
               placeholder="nama-project-keren"
               class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-sm focus:border-[var(--accent)] focus:outline-none"
@@ -103,13 +102,14 @@ const galleryText = (project?.project_images ?? [])
 
         <div>
           <label for="short_description" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-            Deskripsi Singkat (EN) *
+            Deskripsi Singkat (EN) * <span class="normal-case font-normal">(min. 10 karakter)</span>
           </label>
           <textarea
             id="short_description"
             name="short_description"
             rows="2"
             required
+            minlength="10"
             class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
           >{project?.short_description ?? ""}</textarea>
         </div>
@@ -128,13 +128,14 @@ const galleryText = (project?.project_images ?? [])
 
         <div>
           <label for="description" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-            Deskripsi Lengkap Markdown (EN) *
+            Deskripsi Lengkap Markdown (EN) * <span class="normal-case font-normal">(min. 10 karakter)</span>
           </label>
           <textarea
             id="description"
             name="description"
             rows="8"
             required
+            minlength="10"
             class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs leading-relaxed focus:border-[var(--accent)] focus:outline-none"
           >{project?.description ?? ""}</textarea>
         </div>
@@ -235,8 +236,8 @@ const galleryText = (project?.project_images ?? [])
             name="publication_status"
             class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm focus:border-[var(--accent)] focus:outline-none"
           >
+            <option value="published" selected={!project || project.publication_status === "published"}>Dipublikasikan</option>
             <option value="draft" selected={project?.publication_status === "draft"}>Draft</option>
-            <option value="published" selected={project?.publication_status === "published"}>Dipublikasikan</option>
             <option value="archived" selected={project?.publication_status === "archived"}>Diarsipkan</option>
           </select>
         </div>
@@ -341,6 +342,24 @@ const galleryText = (project?.project_images ?? [])
 </form>
 
 <script is:inline>
+  (function () {
+    const titleInput = document.getElementById("title");
+    const slugInput = document.getElementById("slug");
+    if (titleInput && slugInput && !slugInput.value) {
+      titleInput.addEventListener("input", () => {
+        if (slugInput.dataset.manual === "true") return;
+        slugInput.value = titleInput.value
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+      });
+      slugInput.addEventListener("input", () => {
+        slugInput.dataset.manual = "true";
+      });
+    }
+  })();
+
   document.querySelectorAll("input[data-upload-target]").forEach((input) => {
     input.addEventListener("change", async (event) => {
       const target = event.target;
