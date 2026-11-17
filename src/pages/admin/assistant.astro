@@ -168,8 +168,47 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
 
     if (!chatLog || !chatForm || !textInput || !sendBtn) return;
 
+    const STORAGE_KEY = "aiAssistantSessionV1";
     let history = [];
+    let uiLog = [];
     let pendingImage = null;
+
+    function saveSession() {
+      try {
+        const cleanHistory = history.map((m) => ({
+          role: m.role,
+          text: m.text,
+          imageUrl: m.imageUrl || null,
+        }));
+        sessionStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ history: cleanHistory, uiLog: uiLog.slice(-30) })
+        );
+      } catch {}
+    }
+
+    function restoreSession() {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved.history)) history = saved.history;
+        if (Array.isArray(saved.uiLog) && saved.uiLog.length > 0) {
+          chatLog.innerHTML = "";
+          uiLog = saved.uiLog;
+          uiLog.forEach((item) => {
+            appendMessage(
+              item.role,
+              item.text,
+              item.imgUrl || null,
+              item.quickOptions || null,
+              item.proposedAction || null,
+              false
+            );
+          });
+        }
+      } catch {}
+    }
 
     document.querySelectorAll("button[data-prompt]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -655,8 +694,11 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
       };
 
       const thumbForUi = pendingImage?.thumbUrl || pendingImage?.publicUrl || null;
+      const savedImgUrl = pendingImage?.publicUrl || null;
       appendMessage("user", userMsg.text, thumbForUi, null, null, false);
       history.push(userMsg);
+      uiLog.push({ role: "user", text: userMsg.text, imgUrl: savedImgUrl });
+      saveSession();
 
       if (!customText) textInput.value = "";
       clearPendingImage();
@@ -678,6 +720,13 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
         } else {
           const replyText = data.reply || "Selesai.";
           history.push({ role: "assistant", text: replyText });
+          uiLog.push({
+            role: "assistant",
+            text: replyText,
+            quickOptions: data.quick_options || null,
+            proposedAction: data.proposed_action || null,
+          });
+          saveSession();
           appendMessage(
             "assistant",
             replyText,
@@ -696,9 +745,13 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
       }
     }
 
+    restoreSession();
+
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
         history = [];
+        uiLog = [];
+        try { sessionStorage.removeItem(STORAGE_KEY); } catch {}
         clearPendingImage();
         chatLog.innerHTML = "";
         appendMessage(

@@ -77,24 +77,44 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const supabase = createAdminClient();
 
     if (type === "create_project" || type === "update_project") {
-      const title = String(payload.title ?? "").trim();
-      const rawSlug = String(payload.slug ?? "").trim() || slugify(title);
+      let existingProject: Record<string, unknown> = {};
+      if (type === "update_project") {
+        const id = String(payload.id ?? "");
+        if (!id) {
+          return new Response(JSON.stringify({ error: "ID project wajib diisi." }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const { data: found } = await supabase.from("projects").select("*").eq("id", id).maybeSingle();
+        if (!found) {
+          return new Response(JSON.stringify({ error: "Project tidak ditemukan." }), {
+            status: 404,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        existingProject = found as Record<string, unknown>;
+      }
+
+      const merged = { ...existingProject, ...payload };
+      const title = String(merged.title ?? "").trim();
+      const rawSlug = String(merged.slug ?? "").trim() || slugify(title);
       const parsed = projectSchema.safeParse({
         title,
-        title_id: payload.title_id ?? null,
+        title_id: merged.title_id ?? null,
         slug: rawSlug,
-        short_description: payload.short_description ?? "",
-        short_description_id: payload.short_description_id ?? null,
-        description: payload.description ?? "",
-        description_id: payload.description_id ?? null,
-        cover_url: payload.cover_url ?? null,
-        category: payload.category ?? "Web Application",
-        project_status: payload.project_status ?? "completed",
-        github_url: payload.github_url ?? null,
-        demo_url: payload.demo_url ?? null,
-        is_featured: Boolean(payload.is_featured),
-        publication_status: payload.publication_status ?? "published",
-        sort_order: payload.sort_order ?? 0,
+        short_description: merged.short_description ?? "",
+        short_description_id: merged.short_description_id ?? null,
+        description: merged.description ?? "",
+        description_id: merged.description_id ?? null,
+        cover_url: merged.cover_url ?? null,
+        category: merged.category ?? "Web Application",
+        project_status: merged.project_status ?? "completed",
+        github_url: merged.github_url ?? null,
+        demo_url: merged.demo_url ?? null,
+        is_featured: Boolean(merged.is_featured),
+        publication_status: merged.publication_status ?? "published",
+        sort_order: merged.sort_order ?? 0,
       });
 
       if (!parsed.success) {
@@ -199,26 +219,46 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
 
     if (type === "create_game" || type === "update_game") {
-      const title = String(payload.title ?? "").trim();
-      const rawSlug = String(payload.slug ?? "").trim() || slugify(title);
+      let existingGame: Record<string, unknown> = {};
+      if (type === "update_game") {
+        const id = String(payload.id ?? "");
+        if (!id) {
+          return new Response(JSON.stringify({ error: "ID game wajib diisi." }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const { data: found } = await supabase.from("games").select("*").eq("id", id).maybeSingle();
+        if (!found) {
+          return new Response(JSON.stringify({ error: "Game tidak ditemukan." }), {
+            status: 404,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        existingGame = found as Record<string, unknown>;
+      }
+
+      const mergedGame = { ...existingGame, ...payload };
+      const title = String(mergedGame.title ?? "").trim();
+      const rawSlug = String(mergedGame.slug ?? "").trim() || slugify(title);
       const parsed = gameSchema.safeParse({
         title,
-        title_id: payload.title_id ?? null,
+        title_id: mergedGame.title_id ?? null,
         slug: rawSlug,
-        description: payload.description ?? "",
-        description_id: payload.description_id ?? null,
-        genre: payload.genre ?? "Arcade",
-        cover_url: payload.cover_url ?? null,
-        game_status: payload.game_status ?? "playable",
-        game_type: payload.game_type ?? "web",
-        embed_enabled: Boolean(payload.embed_enabled),
-        embed_url: payload.embed_url ?? null,
-        embed_provider: payload.embed_provider ?? null,
-        external_play_url: payload.external_play_url ?? null,
-        repository_url: payload.repository_url ?? null,
-        is_featured: Boolean(payload.is_featured),
-        publication_status: payload.publication_status ?? "published",
-        sort_order: payload.sort_order ?? 0,
+        description: mergedGame.description ?? "",
+        description_id: mergedGame.description_id ?? null,
+        genre: mergedGame.genre ?? "Arcade",
+        cover_url: mergedGame.cover_url ?? null,
+        game_status: mergedGame.game_status ?? "playable",
+        game_type: mergedGame.game_type ?? "web",
+        embed_enabled: Boolean(mergedGame.embed_enabled),
+        embed_url: mergedGame.embed_url ?? null,
+        embed_provider: mergedGame.embed_provider ?? null,
+        external_play_url: mergedGame.external_play_url ?? null,
+        repository_url: mergedGame.repository_url ?? null,
+        is_featured: Boolean(mergedGame.is_featured),
+        publication_status: mergedGame.publication_status ?? "published",
+        sort_order: mergedGame.sort_order ?? 0,
       });
 
       if (!parsed.success) {
@@ -304,13 +344,20 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
 
     if (type === "create_skill" || type === "update_skill") {
+      let existingSkill: Record<string, unknown> = {};
+      if (type === "update_skill") {
+        const id = String(payload.id ?? "");
+        const { data: found } = await supabase.from("skills").select("*").eq("id", id).maybeSingle();
+        if (found) existingSkill = found as Record<string, unknown>;
+      }
+      const mergedSkill = { ...existingSkill, ...payload };
       const parsed = skillSchema.safeParse({
-        name: payload.name ?? "",
-        category: payload.category ?? "programming_languages",
-        proficiency_label: payload.proficiency_label ?? null,
-        description: payload.description ?? null,
-        sort_order: payload.sort_order ?? 0,
-        is_published: payload.is_published !== false,
+        name: mergedSkill.name ?? "",
+        category: mergedSkill.category ?? "programming_languages",
+        proficiency_label: mergedSkill.proficiency_label ?? null,
+        description: mergedSkill.description ?? null,
+        sort_order: mergedSkill.sort_order ?? 0,
+        is_published: mergedSkill.is_published !== false,
       });
       if (!parsed.success) {
         return new Response(
