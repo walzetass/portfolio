@@ -713,10 +713,13 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ messages: history }),
         });
-        const data = await res.json();
+        const raw = await res.text();
+        let data = {};
+        try { data = JSON.parse(raw); } catch {}
         stopThinking();
         if (!res.ok) {
-          appendMessage("assistant", "Error: " + (data.error || "Gagal memproses."), null, null, null, false);
+          const errDetail = data.error || `HTTP ${res.status} (${raw.slice(0, 120) || "Server timeout/error"})`;
+          appendMessage("assistant", "Error: " + errDetail, null, null, null, false);
         } else {
           const replyText = data.reply || "Selesai.";
           history.push({ role: "assistant", text: replyText });
@@ -736,9 +739,10 @@ const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
             true
           );
         }
-      } catch {
+      } catch (err) {
         stopThinking();
-        appendMessage("assistant", "Gagal terhubung ke server AI.", null, null, null, false);
+        const msg = err instanceof Error ? err.message : "Network error";
+        appendMessage("assistant", "Gagal terhubung ke server AI: " + msg, null, null, null, false);
       } finally {
         sendBtn.disabled = false;
         sendBtn.textContent = "Kirim →";

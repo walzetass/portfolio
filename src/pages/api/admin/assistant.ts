@@ -1,16 +1,7 @@
 import type { APIRoute } from "astro";
 import { getAdminUser } from "@/lib/supabase/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getEnv } from "@/lib/env";
-import {
-  getAdminCertificates,
-  getAdminExperiences,
-  getAdminGames,
-  getAdminProfileAndLinks,
-  getAdminProjects,
-  getAdminSiteSettings,
-  getAdminSkills,
-  getAllTechnologies,
-} from "@/lib/queries/admin";
 
 interface ChatMessageInput {
   role: "user" | "assistant";
@@ -50,71 +41,37 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       });
     }
 
-    // Load live portfolio context so Gemini knows existing IDs, titles, technologies, and settings
-    const [projects, games, skills, experiences, certificates, technologies, profileData, settings] =
+    // Load lightweight live portfolio context (minimal columns for fast Vercel execution)
+    const sb = createAdminClient();
+    const [projectsRes, gamesRes, skillsRes, experiencesRes, certsRes, techRes, profileRes, settingsRes] =
       await Promise.all([
-        getAdminProjects(),
-        getAdminGames(),
-        getAdminSkills(),
-        getAdminExperiences(),
-        getAdminCertificates(),
-        getAllTechnologies(),
-        getAdminProfileAndLinks(),
-        getAdminSiteSettings(),
+        sb.from("projects").select("id, title, slug, category, publication_status").limit(30),
+        sb.from("games").select("id, title, slug, genre, publication_status").limit(30),
+        sb.from("skills").select("id, name, category, proficiency_label, is_published").limit(50),
+        sb.from("experiences").select("id, position, organization, experience_type").limit(20),
+        sb.from("certificates").select("id, title, issuer").limit(20),
+        sb.from("technologies").select("name").limit(60),
+        sb.from("profiles").select("id, full_name, professional_title, location, availability_status, short_bio").limit(1).maybeSingle(),
+        sb.from("site_settings").select("setting_value").eq("setting_key", "general").maybeSingle(),
       ]);
 
+    const settingsVal = (settingsRes.data?.setting_value ?? null) as Record<string, unknown> | null;
     const contextSummary = {
-      profile: profileData.profile
+      profile: profileRes.data ?? null,
+      settings: settingsVal
         ? {
-            id: profileData.profile.id,
-            full_name: profileData.profile.full_name,
-            professional_title: profileData.profile.professional_title,
-            location: profileData.profile.location,
-            availability_status: profileData.profile.availability_status,
-            short_bio: profileData.profile.short_bio,
+            site_name: settingsVal.site_name,
+            accent_color: settingsVal.accent_color,
+            whatsapp_number: settingsVal.whatsapp_number,
+            default_theme: settingsVal.default_theme,
           }
         : null,
-      settings: settings
-        ? {
-            site_name: settings.site_name,
-            accent_color: settings.accent_color,
-            whatsapp_number: settings.whatsapp_number,
-            default_theme: settings.default_theme,
-          }
-        : null,
-      projects: projects.map((p) => ({
-        id: p.id,
-        title: p.title,
-        slug: p.slug,
-        category: p.category,
-        publication_status: p.publication_status,
-      })),
-      games: games.map((g) => ({
-        id: g.id,
-        title: g.title,
-        slug: g.slug,
-        genre: g.genre,
-        publication_status: g.publication_status,
-      })),
-      skills: skills.map((s) => ({
-        id: s.id,
-        name: s.name,
-        category: s.category,
-        proficiency_label: s.proficiency_label,
-        is_published: s.is_published,
-      })),
-      experiences: experiences.map((e) => ({
-        id: e.id,
-        position: e.position,
-        organization: e.organization,
-        experience_type: e.experience_type,
-      })),
-      certificates: certificates.map((c) => ({
-        id: c.id,
-        title: c.title,
-        issuer: c.issuer,
-      })),
-      existing_technologies: technologies.map((t) => t.name),
+      projects: projectsRes.data ?? [],
+      games: gamesRes.data ?? [],
+      skills: skillsRes.data ?? [],
+      experiences: experiencesRes.data ?? [],
+      certificates: certsRes.data ?? [],
+      existing_technologies: (techRes.data ?? []).map((t) => t.name),
     };
 
     const systemInstruction = `Kamu adalah AI CMS Assistant resmi untuk Admin Dashboard portofolio developer milik M. Ihwal Maulana.
@@ -199,9 +156,8 @@ REFERENSI SKEMA PAYLOAD:
     });
 
     const models = [
-      "gemini-3-flash-preview",
       "gemini-3.1-flash-lite",
-      "gemini-3.8-flash",
+      "gemini-3-flash-preview",
       "gemini-flash-latest",
     ];
 
@@ -212,35 +168,40 @@ REFERENSI SKEMA PAYLOAD:
     let lastErrorMsg = "Gagal memanggil Gemini API.";
 
     for (const model of models) {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents,
-            generationConfig: {
-              temperature: 0.4,
-              responseMimeType: "application/json",
-            },
-          }),
+      try {
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(7500),
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemInstruction }] },
+              contents,
+              generationConfig: {
+                temperature: 0.4,
+                responseMimeType: "application/json",
+              },
+            }),
+          }
+        );
+
+        const json = await geminiRes.json();
+        if (geminiRes.ok) {
+          geminiJson = json;
+          break;
         }
-      );
 
-      const json = await geminiRes.json();
-      if (geminiRes.ok) {
-        geminiJson = json;
-        break;
-      }
-
-      lastErrorMsg = json?.error?.message || `Gemini error (${geminiRes.status})`;
-      // Retry next fallback model on 404 (deprecated/unavailable) or 503 (high demand)
-      if (geminiRes.status !== 404 && geminiRes.status !== 503) {
-        return new Response(JSON.stringify({ error: lastErrorMsg }), {
-          status: 502,
-          headers: { "Content-Type": "application/json" },
-        });
+        lastErrorMsg = json?.error?.message || `Gemini error (${geminiRes.status})`;
+        if (geminiRes.status !== 404 && geminiRes.status !== 503) {
+          return new Response(JSON.stringify({ error: lastErrorMsg }), {
+            status: 502,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      } catch (fetchErr) {
+        lastErrorMsg =
+          fetchErr instanceof Error ? fetchErr.message : "Timeout menghubungi Gemini API.";
       }
     }
 
