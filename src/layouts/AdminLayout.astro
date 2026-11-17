@@ -21,9 +21,10 @@ const navItems: {
   href: string;
   label: string;
   exact?: boolean;
-  icon: "dashboard" | "folder" | "gamepad" | "cpu" | "briefcase" | "award" | "user" | "image" | "mail" | "settings";
+  icon: "dashboard" | "sparkles" | "folder" | "gamepad" | "cpu" | "briefcase" | "award" | "user" | "image" | "mail" | "settings";
 }[] = [
   { href: "/admin", label: t.overview, exact: true, icon: "dashboard" },
+  { href: "/admin/assistant", label: "AI Assistant", icon: "sparkles" },
   { href: "/admin/projects", label: t.projects, icon: "folder" },
   { href: "/admin/games", label: t.games, icon: "gamepad" },
   { href: "/admin/skills", label: t.skills, icon: "cpu" },

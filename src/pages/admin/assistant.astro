@@ -1,0 +1,450 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { getEnv } from "@/lib/env";
+
+const admin = Astro.locals.admin;
+if (!admin) {
+  return Astro.redirect("/admin/login");
+}
+
+const hasGeminiKey = Boolean(getEnv("GEMINI_API_KEY")?.trim());
+---
+
+<AdminLayout title="AI Assistant" userEmail={admin.user.email ?? "owner"}>
+  <div class="flex flex-col gap-5 h-[calc(100vh-8.5rem)] min-h-[540px]">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4 shrink-0">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+          Gemini 2.5 Flash · Multimodal CMS Copilot
+        </p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">AI Assistant</h1>
+      </div>
+      <button
+        id="ai-reset-btn"
+        type="button"
+        class="border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs uppercase tracking-wider hover:border-[var(--accent)] cursor-pointer"
+      >
+        Percakapan Baru
+      </button>
+    </div>
+
+    {!hasGeminiKey && (
+      <div
+        role="alert"
+        class="shrink-0 border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"
+      >
+        <p class="font-semibold">GEMINI_API_KEY belum terpasang</p>
+        <p class="mt-1 text-xs text-[var(--text-secondary)]">
+          Ambil API key gratis dari Google AI Studio, lalu tambahkan <code>GEMINI_API_KEY=...</code> di <code>.env.local</code> dan <strong>Vercel → Environment Variables</strong>.
+        </p>
+      </div>
+    )}
+
+    <!-- Quick Starter Prompts -->
+    <div class="flex flex-wrap gap-2 shrink-0">
+      <button
+        type="button"
+        data-prompt="Saya mau tambah project baru. Ini saya upload screenshot dan judulnya: "
+        class="border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs hover:border-[var(--accent)] cursor-pointer"
+      >
+        + Project dari Screenshot
+      </button>
+      <button
+        type="button"
+        data-prompt="Tambahkan skill baru ke portfolio: "
+        class="border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs hover:border-[var(--accent)] cursor-pointer"
+      >
+        + Tambah Skill
+      </button>
+      <button
+        type="button"
+        data-prompt="Cek dan audit konten portfolio saya saat ini, bagian mana saja yang masih kosong atau perlu dilengkapi?"
+        class="border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs hover:border-[var(--accent)] cursor-pointer"
+      >
+        Audit Konten Portfolio
+      </button>
+      <button
+        type="button"
+        data-prompt="Ubah pengaturan website (warna tema / WhatsApp / SEO): "
+        class="border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs hover:border-[var(--accent)] cursor-pointer"
+      >
+        Ubah Pengaturan Situs
+      </button>
+    </div>
+
+    <!-- Chat History -->
+    <div
+      id="ai-chat-log"
+      class="flex-1 overflow-y-auto border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6 space-y-4"
+    >
+      <div class="max-w-2xl border border-[var(--border)] bg-[var(--bg)] p-4 text-sm space-y-2">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+          AI Assistant
+        </p>
+        <p class="leading-relaxed">
+          Halo! Saya siap membantu mengelola seluruh isi website kamu—mulai dari menambah/mengedit/menghapus
+          <strong>Project</strong>, <strong>Games Lab</strong>, <strong>Skills</strong>, <strong>Pengalaman</strong>,
+          <strong>Sertifikat</strong>, <strong>Profil</strong>, hingga <strong>Pengaturan Tema &amp; WhatsApp</strong>.
+        </p>
+        <p class="text-xs text-[var(--text-secondary)]">
+          Tip: Kamu bisa langsung upload <strong>screenshot</strong> + tulis judul project saja. Saya akan menganalisa tampilannya lalu bertanya detail (Fullstack/Android/Web, tech stack, link demo/repo) sebelum menyimpannya ke database.
+        </p>
+      </div>
+    </div>
+
+    <!-- Pending Screenshot Preview -->
+    <div
+      id="ai-image-preview-bar"
+      class="hidden shrink-0 items-center justify-between gap-3 border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5"
+    >
+      <div class="flex items-center gap-3 min-w-0">
+        <img id="ai-image-thumb" src="" alt="Preview screenshot" class="h-12 w-16 object-cover border border-[var(--border)]" />
+        <div class="min-w-0">
+          <p id="ai-image-name" class="truncate text-xs font-medium"></p>
+          <p id="ai-image-status" class="font-mono text-[11px] text-[var(--text-secondary)]"></p>
+        </div>
+      </div>
+      <button
+        id="ai-image-clear"
+        type="button"
+        class="font-mono text-xs text-red-500 hover:underline cursor-pointer"
+      >
+        Hapus
+      </button>
+    </div>
+
+    <!-- Input Bar -->
+    <form id="ai-chat-form" class="shrink-0 flex flex-col sm:flex-row gap-2.5">
+      <label
+        title="Upload Screenshot"
+        class="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 border border-[var(--border)] bg-[var(--surface)] px-3.5 font-mono text-xs uppercase tracking-wider hover:border-[var(--accent)]"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+          <circle cx="9" cy="9" r="2" />
+          <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+        </svg>
+        <span>Upload SS</span>
+        <input
+          id="ai-file-input"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/avif"
+          class="hidden"
+        />
+      </label>
+
+      <input
+        id="ai-text-input"
+        type="text"
+        autocomplete="off"
+        placeholder="Tulis perintah atau judul project... (misal: Ini project kasir Web, saya kasih SS-nya)"
+        class="h-11 flex-1 border border-[var(--border)] bg-[var(--surface)] px-4 text-sm focus:border-[var(--accent)] focus:outline-none"
+      />
+
+      <button
+        id="ai-send-btn"
+        type="submit"
+        class="h-11 shrink-0 bg-[var(--accent)] px-6 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
+      >
+        Kirim →
+      </button>
+    </form>
+  </div>
+</AdminLayout>
+
+<script is:inline>
+  (function () {
+    const chatLog = document.getElementById("ai-chat-log");
+    const chatForm = document.getElementById("ai-chat-form");
+    const textInput = document.getElementById("ai-text-input");
+    const sendBtn = document.getElementById("ai-send-btn");
+    const fileInput = document.getElementById("ai-file-input");
+    const previewBar = document.getElementById("ai-image-preview-bar");
+    const previewThumb = document.getElementById("ai-image-thumb");
+    const previewName = document.getElementById("ai-image-name");
+    const previewStatus = document.getElementById("ai-image-status");
+    const clearImageBtn = document.getElementById("ai-image-clear");
+    const resetBtn = document.getElementById("ai-reset-btn");
+
+    if (!chatLog || !chatForm || !textInput || !sendBtn) return;
+
+    let history = [];
+    let pendingImage = null; // { publicUrl, base64, mimeType, thumbUrl }
+
+    document.querySelectorAll("button[data-prompt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        textInput.value = btn.getAttribute("data-prompt") || "";
+        textInput.focus();
+      });
+    });
+
+    function clearPendingImage() {
+      pendingImage = null;
+      if (fileInput) fileInput.value = "";
+      if (previewBar) {
+        previewBar.classList.add("hidden");
+        previewBar.classList.remove("flex");
+      }
+    }
+
+    if (clearImageBtn) clearImageBtn.addEventListener("click", clearPendingImage);
+
+    function resizeImageToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1024;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+            resolve({
+              base64: dataUrl.split(",")[1],
+              mimeType: "image/jpeg",
+              thumbUrl: dataUrl,
+            });
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (fileInput) {
+      fileInput.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        if (previewBar) {
+          previewBar.classList.remove("hidden");
+          previewBar.classList.add("flex");
+        }
+        if (previewName) previewName.textContent = file.name;
+        if (previewStatus) previewStatus.textContent = "Mengunggah screenshot & menyiapkan analisa...";
+
+        try {
+          const resized = await resizeImageToBase64(file);
+          if (previewThumb) previewThumb.src = resized.thumbUrl;
+
+          const fd = new FormData();
+          fd.append("file", file);
+          fd.append("bucket", "portfolio-public");
+          fd.append("folder", "assistant");
+
+          const upRes = await fetch("/api/admin/upload", { method: "POST", body: fd });
+          const upData = await upRes.json();
+          if (!upRes.ok || !upData.public_url) {
+            if (previewStatus) previewStatus.textContent = "Gagal upload: " + (upData.error || "Error");
+            return;
+          }
+
+          pendingImage = {
+            publicUrl: upData.public_url,
+            base64: resized.base64,
+            mimeType: resized.mimeType,
+            thumbUrl: resized.thumbUrl,
+          };
+          if (previewStatus) previewStatus.textContent = "Siap dikirim ke AI (terunggah ke Storage).";
+        } catch {
+          if (previewStatus) previewStatus.textContent = "Gagal memproses gambar.";
+        }
+      });
+    }
+
+    function appendMessage(role, text, imgUrl, proposedAction) {
+      const wrap = document.createElement("div");
+      wrap.className = role === "user" ? "flex justify-end" : "flex justify-start";
+
+      const bubble = document.createElement("div");
+      bubble.className =
+        role === "user"
+          ? "max-w-2xl border border-[var(--accent)]/60 bg-[var(--accent)]/12 p-4 text-sm space-y-2.5"
+          : "max-w-2xl w-full border border-[var(--border)] bg-[var(--bg)] p-4 text-sm space-y-3";
+
+      const label = document.createElement("p");
+      label.className = "font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]";
+      label.textContent = role === "user" ? "Kamu" : "AI Assistant";
+      bubble.appendChild(label);
+
+      if (imgUrl) {
+        const img = document.createElement("img");
+        img.src = imgUrl;
+        img.alt = "Screenshot";
+        img.className = "max-h-48 rounded border border-[var(--border)] object-contain";
+        bubble.appendChild(img);
+      }
+
+      const body = document.createElement("p");
+      body.className = "whitespace-pre-wrap leading-relaxed";
+      body.textContent = text;
+      bubble.appendChild(body);
+
+      if (proposedAction && proposedAction.type) {
+        const card = document.createElement("div");
+        card.className = proposedAction.danger
+          ? "border border-red-500/40 bg-red-500/10 p-4 space-y-3"
+          : "border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3";
+
+        const badge = document.createElement("p");
+        badge.className = "font-mono text-[11px] font-semibold uppercase tracking-wider";
+        badge.textContent = `USULAN AKSI: ${proposedAction.type}`;
+        card.appendChild(badge);
+
+        const sum = document.createElement("p");
+        sum.className = "text-xs font-medium";
+        sum.textContent = proposedAction.summary || "";
+        card.appendChild(sum);
+
+        const pre = document.createElement("pre");
+        pre.className =
+          "max-h-48 overflow-auto border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]";
+        pre.textContent = JSON.stringify(proposedAction.payload, null, 2);
+        card.appendChild(pre);
+
+        const actionRow = document.createElement("div");
+        actionRow.className = "flex flex-wrap items-center gap-3 pt-1";
+
+        const applyBtn = document.createElement("button");
+        applyBtn.type = "button";
+        applyBtn.className = proposedAction.danger
+          ? "bg-red-600 text-white px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer"
+          : "bg-[var(--accent)] text-[#171717] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer";
+        applyBtn.textContent = proposedAction.danger ? "Ya, Hapus Permanen" : "Terapkan ke Database";
+
+        const statusMsg = document.createElement("span");
+        statusMsg.className = "font-mono text-xs text-[var(--text-secondary)]";
+
+        let dangerArmed = false;
+        applyBtn.addEventListener("click", async () => {
+          if (proposedAction.danger && !dangerArmed) {
+            dangerArmed = true;
+            applyBtn.textContent = "Klik Lagi untuk Konfirmasi Hapus";
+            setTimeout(() => {
+              if (dangerArmed && !applyBtn.disabled) {
+                dangerArmed = false;
+                applyBtn.textContent = "Ya, Hapus Permanen";
+              }
+            }, 4000);
+            return;
+          }
+          applyBtn.disabled = true;
+          applyBtn.textContent = "Menyimpan...";
+          try {
+            const res = await fetch("/api/admin/assistant-apply", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                type: proposedAction.type,
+                payload: proposedAction.payload,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              statusMsg.textContent = "Gagal: " + (data.error || "Error");
+              applyBtn.disabled = false;
+              applyBtn.textContent = "Coba Lagi";
+              return;
+            }
+            applyBtn.textContent = "Tersimpan ✓";
+            statusMsg.textContent = data.message + " ";
+            if (data.link) {
+              const linkEl = document.createElement("a");
+              linkEl.href = data.link;
+              linkEl.className = "underline ml-1";
+              linkEl.textContent = "Lihat Halaman →";
+              statusMsg.appendChild(linkEl);
+            }
+          } catch {
+            statusMsg.textContent = "Gagal terhubung ke server.";
+            applyBtn.disabled = false;
+            applyBtn.textContent = "Coba Lagi";
+          }
+        });
+
+        actionRow.appendChild(applyBtn);
+        actionRow.appendChild(statusMsg);
+        card.appendChild(actionRow);
+        bubble.appendChild(card);
+      }
+
+      wrap.appendChild(bubble);
+      chatLog.appendChild(wrap);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        history = [];
+        clearPendingImage();
+        chatLog.innerHTML = "";
+        appendMessage(
+          "assistant",
+          "Percakapan baru dimulai. Kirim screenshot, judul project, atau perintah apa saja yang ingin kamu ubah di website.",
+          null,
+          null
+        );
+      });
+    }
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = textInput.value.trim();
+      if (!text && !pendingImage) return;
+
+      const userMsg = {
+        role: "user",
+        text: text || "Tolong analisa screenshot ini untuk ditambahkan ke portfolio.",
+        imageUrl: pendingImage?.publicUrl || null,
+        imageBase64: pendingImage?.base64 || null,
+        imageMimeType: pendingImage?.mimeType || null,
+      };
+
+      const thumbForUi = pendingImage?.thumbUrl || pendingImage?.publicUrl || null;
+      appendMessage("user", userMsg.text, thumbForUi, null);
+      history.push(userMsg);
+
+      textInput.value = "";
+      clearPendingImage();
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Berpikir...";
+
+      try {
+        const res = await fetch("/api/admin/assistant", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: history }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          appendMessage("assistant", "Error: " + (data.error || "Gagal memproses."), null, null);
+        } else {
+          const replyText = data.reply || "Selesai.";
+          history.push({ role: "assistant", text: replyText });
+          appendMessage("assistant", replyText, null, data.proposed_action || null);
+        }
+      } catch {
+        appendMessage("assistant", "Gagal terhubung ke server AI.", null, null);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Kirim →";
+      }
+    });
+  })();
+</script>
