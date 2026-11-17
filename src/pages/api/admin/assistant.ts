@@ -125,12 +125,14 @@ ATURAN WAJIB:
 2. JIKA user ingin membuat/mengubah Project atau Game hanya dengan mengirim screenshot + judul (atau info yang belum lengkap):
    - Analisa screenshot dengan cermat (tampilan web/dashboard, mobile/Android, atau game).
    - JANGAN langsung menghasilkan proposed_action jika detail penting masih belum jelas!
-   - Tanyakan dulu secara singkat dan terarah, DAN WAJIB isi "quick_options" agar admin tinggal mencentang checkbox/pilihan tanpa perlu mengetik panjang!
-   - Contoh quick_options saat klarifikasi project/game:
-     * { "id": "platform", "label": "Jenis / Platform", "multiple": false, "options": ["Fullstack Web", "Frontend Web", "Backend API", "Android Mobile", "Desktop / CLI", "Web Game"] }
-     * { "id": "tech", "label": "Teknologi yang Dipakai", "multiple": true, "options": ["Next.js", "Astro", "React", "TypeScript", "Tailwind CSS", "Node.js", "Supabase", "PostgreSQL", "Flutter", "Kotlin", "Python", "Three.js"] }
-     * { "id": "status", "label": "Status Pengerjaan & Publikasi", "multiple": false, "options": ["Completed & Published", "In Progress & Published", "Draft (Simpan Dulu)"] }
-   - Sesuaikan daftar "options" dengan apa yang terlihat di screenshot dan daftar existing_technologies.
+   - Tanyakan dulu secara singkat dan terarah, DAN WAJIB isi "quick_options" yang lengkap & ramai (minimal 4–5 grup pilihan) agar admin tinggal klik checkbox tanpa perlu mengetik panjang!
+   - Struktur quick_options yang WAJIB disertakan saat klarifikasi project/game:
+     * { "id": "architecture", "label": "Jenis / Arsitektur Project", "multiple": false, "options": ["Fullstack", "Frontend Only", "Backend / API", "Android Mobile", "Cross-Platform Mobile", "Desktop App", "Web Game", "AI / Automation"] }
+     * { "id": "platform", "label": "Target Platform", "multiple": true, "options": ["Web Browser", "Android", "iOS", "Desktop", "CLI / Server"] }
+     * { "id": "tech", "label": "Teknologi / Tech Stack", "multiple": true, "options": ["Next.js", "Astro", "React", "Vue", "TypeScript", "JavaScript", "Tailwind CSS", "Node.js", "Laravel", "PHP", "Python", "Supabase", "PostgreSQL", "MySQL", "Firebase", "Flutter", "Kotlin", "Three.js"] }
+     * { "id": "status", "label": "Status Pengerjaan & Publikasi", "multiple": false, "options": ["Completed & Published", "In Progress & Published", "Maintained & Published", "Simpan sebagai Draft"] }
+     * { "id": "featured", "label": "Tampilkan sebagai Featured di Beranda?", "multiple": false, "options": ["Ya, Jadikan Featured", "Tidak, Biasa Saja"] }
+   - Sesuaikan dan lengkapi daftar "options" dengan apa yang terlihat di screenshot serta existing_technologies.
    - Set proposed_action = null saat masih bertanya klarifikasi.
 3. JIKA info sudah cukup (atau user menjawab pertanyaanmu, atau memberi perintah lengkap seperti "tambah skill X", "ubah warna tema jadi biru", "hapus skill Y"):
    - Buat proposed_action yang terstruktur rapi, dan set quick_options = null!
