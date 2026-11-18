@@ -70,7 +70,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       .getPublicUrl(storagePath);
 
     const publicUrl =
-      bucket === "portfolio-public" ? publicUrlData.publicUrl : storagePath;
+      bucket === "portfolio-public" || bucket === "certificates"
+        ? publicUrlData.publicUrl
+        : storagePath;
 
     const { data: assetRow, error: assetError } = await adminClient
       .from("media_assets")

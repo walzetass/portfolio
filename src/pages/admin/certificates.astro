@@ -113,9 +113,16 @@ const certificates = await getAdminCertificates();
         </div>
         <div>
           <label for="file_url" class="block font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-1">
-            File URL
+            Foto / File Sertifikat (URL atau Upload)
           </label>
-          <input id="file_url" name="file_url" type="url" class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+          <div class="flex flex-wrap gap-2">
+            <input id="file_url" name="file_url" type="url" placeholder="https://..." class="flex-1 min-w-[160px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm" />
+            <label class="cursor-pointer border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs uppercase tracking-wider hover:border-[var(--accent)]">
+              Upload
+              <input id="cert-upload-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden" />
+            </label>
+          </div>
+          <p id="cert-upload-status" class="mt-1 font-mono text-[11px] text-[var(--text-secondary)]"></p>
         </div>
       </div>
 
@@ -131,34 +138,87 @@ const certificates = await getAdminCertificates();
     </form>
 
     <div class="grid gap-4 md:grid-cols-2">
-      {certificates.map((cert) => (
-        <div class="border border-[var(--border)] bg-[var(--surface)] p-5 flex items-start justify-between gap-4">
-          <div>
-            <p class="font-mono text-xs text-[var(--text-secondary)]">
-              {cert.issuer} · {cert.issue_date}
-            </p>
-            <h3 class="mt-1 font-semibold">{cert.title}</h3>
-            {cert.credential_id && (
-              <p class="mt-1 font-mono text-xs text-[var(--text-secondary)]">
-                ID: {cert.credential_id}
-              </p>
+      {certificates.map((cert) => {
+        const isPdf = cert.file_url?.toLowerCase().endsWith(".pdf");
+        return (
+          <div class="border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+            {cert.file_url && !isPdf && (
+              <img
+                src={cert.file_url}
+                alt={cert.title}
+                loading="lazy"
+                class="aspect-[16/10] w-full rounded border border-[var(--border)] object-cover"
+              />
             )}
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <p class="font-mono text-xs text-[var(--text-secondary)]">
+                  {cert.issuer} · {cert.issue_date}
+                </p>
+                <h3 class="mt-1 font-semibold">{cert.title}</h3>
+                {cert.credential_id && (
+                  <p class="mt-1 font-mono text-xs text-[var(--text-secondary)]">
+                    ID: {cert.credential_id}
+                  </p>
+                )}
+                {cert.file_url && isPdf && (
+                  <a
+                    href={cert.file_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-2 inline-block font-mono text-xs underline underline-offset-4"
+                  >
+                    Lihat PDF ↗
+                  </a>
+                )}
+              </div>
+              <form
+                method="POST"
+                data-confirm-title="Hapus Sertifikat"
+                data-confirm={`Yakin ingin menghapus sertifikat "${cert.title}"?`}
+                data-confirm-ok="Ya, Hapus"
+                data-confirm-variant="danger"
+              >
+                <input type="hidden" name="_action" value="delete" />
+                <input type="hidden" name="id" value={cert.id} />
+                <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
+                  Hapus
+                </button>
+              </form>
+            </div>
           </div>
-          <form
-            method="POST"
-            data-confirm-title="Hapus Sertifikat"
-            data-confirm={`Yakin ingin menghapus sertifikat "${cert.title}"?`}
-            data-confirm-ok="Ya, Hapus"
-            data-confirm-variant="danger"
-          >
-            <input type="hidden" name="_action" value="delete" />
-            <input type="hidden" name="id" value={cert.id} />
-            <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
-              Hapus
-            </button>
-          </form>
-        </div>
-      ))}
+        );
+      })}
     </div>
   </div>
 </AdminLayout>
+
+<script is:inline>
+  document.getElementById("cert-upload-input")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const statusEl = document.getElementById("cert-upload-status");
+    const urlInput = document.getElementById("file_url");
+    if (statusEl) statusEl.textContent = "Mengunggah sertifikat...";
+
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("bucket", "certificates");
+    fd.append("folder", "certs");
+
+    try {
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        if (statusEl) statusEl.textContent = "Gagal: " + (data.error || "Upload error");
+        return;
+      }
+      if (urlInput && data.public_url) {
+        urlInput.value = data.public_url;
+      }
+      if (statusEl) statusEl.textContent = "Berhasil diunggah!";
+    } catch {
+      if (statusEl) statusEl.textContent = "Gagal terhubung ke server.";
+    }
+  });
+</script>

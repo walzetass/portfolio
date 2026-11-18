@@ -127,7 +127,7 @@ REFERENSI SKEMA PAYLOAD:
 - delete_skill: { id, name }
 - create_experience: { position, organization, experience_type: "work"|"internship"|"organization"|"leadership"|"volunteer", description, location?, start_date: "YYYY-MM-DD", end_date?: "YYYY-MM-DD"|null, is_current?: boolean, publication_status: "published"|"draft" }
 - delete_experience: { id, position }
-- create_certificate: { title, issuer, issue_date: "YYYY-MM-DD", credential_id?, credential_url?, publication_status: "published"|"draft" }
+- create_certificate: { title, issuer, issue_date: "YYYY-MM-DD", credential_id?, credential_url?, file_url?, publication_status: "published"|"draft" }
 - delete_certificate: { id, title }
 - update_profile: { full_name?, professional_title?, professional_title_id?, short_bio?, short_bio_id?, biography?, biography_id?, location?, availability_status?, availability_status_id? }
 - update_settings: { site_name?, accent_color?, whatsapp_number?, whatsapp_message?, default_theme?, default_seo_title?, default_seo_description?, footer_text? }`;

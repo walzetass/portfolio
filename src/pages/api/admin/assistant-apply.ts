@@ -472,6 +472,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         issue_date: payload.issue_date ?? "",
         credential_id: payload.credential_id ?? null,
         credential_url: payload.credential_url ?? null,
+        file_url: payload.file_url ?? payload.cover_url ?? null,
         publication_status: payload.publication_status ?? "published",
         sort_order: payload.sort_order ?? 0,
       });
