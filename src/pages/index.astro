@@ -290,13 +290,27 @@ const tickerItems = Array.from(
       </div>
       {
         experiences.length > 0 ? (
-          <div class="divide-y divide-border rounded-lg border border-border bg-surface">
+          <div class="relative space-y-5 pl-8 sm:pl-10 before:absolute before:left-[11px] before:top-3 before:bottom-3 before:w-[2px] before:bg-border">
             {experiences.map((exp, idx) => (
               <div
                 data-reveal
                 data-delay={String(idx * 80)}
-                class="flex flex-col gap-2 p-5 transition-colors hover:bg-background/50 sm:flex-row sm:items-center sm:justify-between"
+                class="group relative flex flex-col gap-2 rounded-lg border border-border bg-surface p-5 transition-all duration-300 hover:border-foreground/35 sm:flex-row sm:items-center sm:justify-between"
               >
+                <span
+                  aria-hidden="true"
+                  class:list={[
+                    "absolute -left-[29px] sm:-left-[37px] top-6 flex h-4 w-4 items-center justify-center rounded-full border-2 bg-background transition-transform duration-300 group-hover:scale-125",
+                    exp.is_current ? "border-accent" : "border-border group-hover:border-accent",
+                  ]}
+                >
+                  <span
+                    class:list={[
+                      "h-2 w-2 rounded-full",
+                      exp.is_current ? "bg-accent animate-pulse" : "bg-muted-foreground/60 group-hover:bg-accent",
+                    ]}
+                  ></span>
+                </span>
                 <div>
                   <h3 class="text-base font-semibold text-foreground">
                     {getLocalizedField(exp, "position", locale)}

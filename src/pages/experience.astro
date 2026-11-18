@@ -52,13 +52,29 @@ const rendered = await Promise.all(
           No experience entries published yet.
         </div>
       ) : (
-        <div class="space-y-6">
+        <div class="relative space-y-8 pl-8 sm:pl-10 before:absolute before:left-[11px] before:top-3 before:bottom-3 before:w-[2px] before:bg-border">
           {rendered.map((exp, idx) => (
             <article
               data-reveal
               data-delay={String(idx * 70)}
-              class="rounded-lg border border-border bg-surface p-6 transition-colors hover:border-foreground/30"
+              class="group relative rounded-lg border border-border bg-surface p-6 transition-all duration-300 hover:border-foreground/30"
             >
+              <!-- Timeline circular node -->
+              <span
+                aria-hidden="true"
+                class:list={[
+                  "absolute -left-[29px] sm:-left-[37px] top-7 flex h-4 w-4 items-center justify-center rounded-full border-2 bg-background transition-transform duration-300 group-hover:scale-125",
+                  exp.is_current ? "border-accent" : "border-border group-hover:border-accent",
+                ]}
+              >
+                <span
+                  class:list={[
+                    "h-2 w-2 rounded-full",
+                    exp.is_current ? "bg-accent animate-pulse" : "bg-muted-foreground/60 group-hover:bg-accent",
+                  ]}
+                ></span>
+              </span>
+
               <div class="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
                 <div class="space-y-1">
                   <div class="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">
