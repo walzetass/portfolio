@@ -500,6 +500,9 @@ const waHref = waNumber
             var getMutedColor = function () {
               return document.documentElement.classList.contains("dark") ? "#A1A39C" : "#737373";
             };
+            var getHighlightColor = function () {
+              return document.documentElement.classList.contains("dark") ? "#EDEDEB" : "#1F2937";
+            };
 
             var renderParticles = function () {
               ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -507,16 +510,28 @@ const waHref = waNumber
                 var p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.life -= 0.024;
+                p.vx *= 0.985;
+                p.vy *= 0.985;
+                p.life -= p.decay;
                 if (p.life <= 0) {
                   particles.splice(i, 1);
                   continue;
                 }
-                ctx.globalAlpha = p.life * 0.75;
+                var radius = p.r * (0.35 + p.life * 0.65);
+                ctx.globalAlpha = p.life * p.alpha;
                 ctx.fillStyle = p.color;
                 ctx.beginPath();
-                ctx.arc(p.x, p.y, p.r * (0.4 + p.life * 0.6), 0, Math.PI * 2);
+                ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
                 ctx.fill();
+
+                if (p.ring) {
+                  ctx.globalAlpha = p.life * 0.35;
+                  ctx.strokeStyle = p.color;
+                  ctx.lineWidth = 1;
+                  ctx.beginPath();
+                  ctx.arc(p.x, p.y, radius * 1.75, 0, Math.PI * 2);
+                  ctx.stroke();
+                }
               }
               ctx.globalAlpha = 1;
               if (particles.length > 0) {
@@ -534,25 +549,32 @@ const waHref = waNumber
                   return;
                 }
                 var now = performance.now();
-                if (now - lastSpawn < 18) return;
+                if (now - lastSpawn < 10) return;
                 lastSpawn = now;
 
                 var accent = getAccentColor();
                 var muted = getMutedColor();
-                var count = 2;
+                var highlight = getHighlightColor();
+                var palette = [accent, accent, muted, highlight, accent];
+                var count = 5;
                 for (var i = 0; i < count; i++) {
+                  var r = 1.5 + Math.random() * 3.6;
+                  var color = palette[i % palette.length];
                   particles.push({
-                    x: e.clientX + (Math.random() - 0.5) * 10,
-                    y: e.clientY + (Math.random() - 0.5) * 10,
-                    vx: (Math.random() - 0.5) * 0.9,
-                    vy: (Math.random() - 0.5) * 0.9 - 0.25,
-                    r: 1.8 + Math.random() * 2.2,
+                    x: e.clientX + (Math.random() - 0.5) * 22,
+                    y: e.clientY + (Math.random() - 0.5) * 22,
+                    vx: (Math.random() - 0.5) * 1.4,
+                    vy: (Math.random() - 0.5) * 1.4 - 0.35,
+                    r: r,
                     life: 1,
-                    color: i === 0 ? accent : muted,
+                    decay: 0.014 + Math.random() * 0.008,
+                    alpha: 0.65 + Math.random() * 0.25,
+                    color: color,
+                    ring: color === accent && r > 3.6,
                   });
                 }
-                if (particles.length > 60) {
-                  particles.splice(0, particles.length - 60);
+                if (particles.length > 160) {
+                  particles.splice(0, particles.length - 160);
                 }
                 if (!rafRunning) {
                   rafRunning = true;
