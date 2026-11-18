@@ -140,9 +140,171 @@ const { layers, locale } = Astro.props;
       mesh: THREE.Mesh;
       wire: THREE.LineSegments;
       accentBar: THREE.Mesh;
+      decalMesh: THREE.Mesh;
       baseY: number;
       layer: LayerData;
       index: number;
+    }
+
+    function drawCategoryGlyph(
+      ctx: CanvasRenderingContext2D,
+      key: string,
+      cx: number,
+      cy: number,
+      color: string
+    ) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      if (key === "programming_languages") {
+        // < / >
+        ctx.beginPath();
+        ctx.moveTo(cx - 16, cy - 12);
+        ctx.lineTo(cx - 28, cy);
+        ctx.lineTo(cx - 16, cy + 12);
+        ctx.moveTo(cx + 16, cy - 12);
+        ctx.lineTo(cx + 28, cy);
+        ctx.lineTo(cx + 16, cy + 12);
+        ctx.moveTo(cx + 6, cy - 14);
+        ctx.lineTo(cx - 6, cy + 14);
+        ctx.stroke();
+      } else if (key === "frontend_development") {
+        // Stacked layers
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 22);
+        ctx.lineTo(cx + 24, cy - 10);
+        ctx.lineTo(cx, cy + 2);
+        ctx.lineTo(cx - 24, cy - 10);
+        ctx.closePath();
+        ctx.moveTo(cx - 24, cy + 4);
+        ctx.lineTo(cx, cy + 16);
+        ctx.lineTo(cx + 24, cy + 4);
+        ctx.stroke();
+      } else if (key === "backend_development") {
+        // >_ terminal
+        ctx.beginPath();
+        ctx.moveTo(cx - 20, cy - 12);
+        ctx.lineTo(cx - 6, cy);
+        ctx.lineTo(cx - 20, cy + 12);
+        ctx.moveTo(cx + 2, cy + 12);
+        ctx.lineTo(cx + 22, cy + 12);
+        ctx.stroke();
+      } else if (key === "database") {
+        // Database cylinder
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 14, 20, 7, 0, 0, Math.PI * 2);
+        ctx.moveTo(cx - 20, cy - 14);
+        ctx.lineTo(cx - 20, cy + 14);
+        ctx.ellipse(cx, cy + 14, 20, 7, 0, 0, Math.PI);
+        ctx.moveTo(cx + 20, cy - 14);
+        ctx.lineTo(cx + 20, cy + 14);
+        ctx.stroke();
+      } else if (key === "mobile_development") {
+        // Smartphone
+        ctx.strokeRect(cx - 14, cy - 22, 28, 44);
+        ctx.beginPath();
+        ctx.moveTo(cx - 3, cy + 14);
+        ctx.lineTo(cx + 3, cy + 14);
+        ctx.stroke();
+      } else if (key === "ai_automation") {
+        // Bot / Node
+        ctx.strokeRect(cx - 20, cy - 12, 40, 26);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 12);
+        ctx.lineTo(cx, cy - 22);
+        ctx.moveTo(cx - 8, cy - 2);
+        ctx.lineTo(cx - 8, cy + 4);
+        ctx.moveTo(cx + 8, cy - 2);
+        ctx.lineTo(cx + 8, cy + 4);
+        ctx.stroke();
+      } else {
+        // CPU / Infra
+        ctx.strokeRect(cx - 16, cy - 16, 32, 32);
+        ctx.strokeRect(cx - 6, cy - 6, 12, 12);
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, cy - 16);
+        ctx.lineTo(cx - 8, cy - 24);
+        ctx.moveTo(cx + 8, cy - 16);
+        ctx.lineTo(cx + 8, cy - 24);
+        ctx.moveTo(cx - 8, cy + 16);
+        ctx.lineTo(cx - 8, cy + 24);
+        ctx.moveTo(cx + 8, cy + 16);
+        ctx.lineTo(cx + 8, cy + 24);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function createSlabDecalTexture(
+      layer: LayerData,
+      idx: number,
+      curTheme: typeof theme
+    ): THREE.CanvasTexture {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 360;
+      const ctx = c.getContext("2d")!;
+
+      const accentCss = "#" + curTheme.accent.getHexString();
+      const textMain = curTheme.isDark ? "#F5F5F0" : "#171717";
+      const textMuted = curTheme.isDark ? "#A1A39C" : "#737373";
+      const chipBg = curTheme.isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.045)";
+      const chipBorder = curTheme.isDark ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.14)";
+
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      // Top-left icon badge box
+      ctx.fillStyle = chipBg;
+      ctx.strokeStyle = accentCss;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(36, 34, 84, 84, 12);
+      ctx.fill();
+      ctx.stroke();
+      drawCategoryGlyph(ctx, layer.key, 78, 76, accentCss);
+
+      // Layer index & title
+      ctx.fillStyle = textMuted;
+      ctx.font = "600 20px monospace";
+      ctx.fillText(`0${idx + 1} // DOMAIN`, 140, 62);
+
+      ctx.fillStyle = textMain;
+      ctx.font = "700 28px sans-serif";
+      const titleText = layer.label.length > 22 ? layer.label.slice(0, 21) + "…" : layer.label;
+      ctx.fillText(titleText, 140, 102);
+
+      // Skill chips printed on the slab
+      let chipX = 36;
+      let chipY = 152;
+      ctx.font = "600 20px monospace";
+      for (const item of layer.items.slice(0, 6)) {
+        const label = item.length > 18 ? item.slice(0, 17) + "…" : item;
+        const w = ctx.measureText(label).width + 28;
+        if (chipX + w > 476) {
+          chipX = 36;
+          chipY += 54;
+        }
+        if (chipY > 290) break;
+        ctx.fillStyle = chipBg;
+        ctx.strokeStyle = chipBorder;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(chipX, chipY, w, 40, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = textMain;
+        ctx.fillText(label, chipX + 14, chipY + 27);
+        chipX += w + 12;
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
     }
 
     const slabs: SlabRecord[] = [];
@@ -183,8 +345,21 @@ const { layers, locale } = Astro.props;
       accentBar.position.set(-width / 2 + 0.04, 0, 0);
       mesh.add(accentBar);
 
+      // Top surface icon + skill decal plate
+      const decalTex = createSlabDecalTexture(layer, idx, theme);
+      const decalGeo = new THREE.PlaneGeometry(width * 0.9, depth * 0.88);
+      const decalMat = new THREE.MeshBasicMaterial({
+        map: decalTex,
+        transparent: true,
+        depthWrite: false,
+      });
+      const decalMesh = new THREE.Mesh(decalGeo, decalMat);
+      decalMesh.rotation.x = -Math.PI / 2;
+      decalMesh.position.set(0.04, height / 2 + 0.003, 0);
+      mesh.add(decalMesh);
+
       rootGroup.add(mesh);
-      slabs.push({ mesh, wire, accentBar, baseY: y, layer, index: idx });
+      slabs.push({ mesh, wire, accentBar, decalMesh, baseY: y, layer, index: idx });
     });
 
     // Vertical spine axis connecting the layers
@@ -207,6 +382,10 @@ const { layers, locale } = Astro.props;
         (s.mesh.material as THREE.MeshStandardMaterial).color.copy(theme.surface);
         (s.wire.material as THREE.LineBasicMaterial).color.copy(theme.border);
         (s.accentBar.material as THREE.MeshBasicMaterial).color.copy(theme.accent);
+        const decalMat = s.decalMesh.material as THREE.MeshBasicMaterial;
+        decalMat.map?.dispose();
+        decalMat.map = createSlabDecalTexture(s.layer, s.index, theme);
+        decalMat.needsUpdate = true;
       });
       spineMat.color.copy(theme.accent);
       rimLight.color.copy(theme.accent);
