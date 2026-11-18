@@ -20,7 +20,7 @@ const shortDesc = getLocalizedField(project, "short_description", locale);
           src={project.cover_url}
           alt={title}
           loading="lazy"
-          class="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+          class="aspect-[16/10] w-full bg-background object-contain p-1.5 transition-transform duration-300 group-hover:scale-[1.02]"
         />
       ) : (
         <div class="flex aspect-[16/10] w-full items-center justify-center bg-background font-mono text-xs uppercase tracking-widest text-muted-foreground">

@@ -99,7 +99,7 @@ const htmlDesc = await renderSafeMarkdown(getLocalizedField(project, "descriptio
         data-lightbox-alt={title}
         class="block w-full overflow-hidden rounded-lg border border-border bg-surface"
       >
-        <img src={project.cover_url} alt={title} class="max-h-[520px] w-full object-cover" />
+        <img src={project.cover_url} alt={title} class="max-h-[560px] w-full bg-background object-contain p-2" />
       </button>
     ) : null}
 
@@ -135,7 +135,7 @@ const htmlDesc = await renderSafeMarkdown(getLocalizedField(project, "descriptio
               data-lightbox-alt={img.alt_text || title}
               class="block overflow-hidden rounded-lg border border-border bg-surface"
             >
-              <img src={img.image_url} alt={img.alt_text || title} loading="lazy" class="aspect-video w-full object-cover" />
+              <img src={img.image_url} alt={img.alt_text || title} loading="lazy" class="aspect-video w-full bg-background object-contain p-1.5" />
             </button>
           ))}
         </div>
