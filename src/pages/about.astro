@@ -1,23 +1,46 @@
 ---
 import PublicLayout from "@/layouts/PublicLayout.astro";
 import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import Icon from "@/components/astro/Icon.astro";
 import {
   getPublicLocale,
   getPublicProfile,
   getPublicSiteSettings,
   getPublicSocialLinks,
+  getPublishedCertificates,
+  getPublishedExperiences,
+  getPublishedProjects,
+  getPublishedSkills,
 } from "@/lib/queries/public";
+import { publicDictionary } from "@/lib/i18n/dictionaries";
 import { renderSafeMarkdown } from "@/lib/markdown";
 import { getLocalizedField } from "@/lib/utils";
 
 const locale = getPublicLocale(Astro.cookies);
-const [settings, socialLinks, profile] = await Promise.all([
+const isId = locale === "id";
+const tCommon = publicDictionary[locale].common;
+
+const [
+  settings,
+  socialLinks,
+  profile,
+  projectsResult,
+  skills,
+  experiences,
+  certificates,
+] = await Promise.all([
   getPublicSiteSettings(Astro.cookies, Astro.request),
   getPublicSocialLinks(Astro.cookies, Astro.request),
   getPublicProfile(Astro.cookies, Astro.request),
+  getPublishedProjects(Astro.cookies, Astro.request),
+  getPublishedSkills(Astro.cookies, Astro.request),
+  getPublishedExperiences(Astro.cookies, Astro.request),
+  getPublishedCertificates(Astro.cookies, Astro.request),
 ]);
 
+const fullName = profile?.full_name ?? "M. Ihwal Maulana";
 const title = profile ? getLocalizedField(profile, "professional_title", locale) : "";
+const shortBio = profile ? getLocalizedField(profile, "short_bio", locale) : "";
 const biographyHtml = profile
   ? await renderSafeMarkdown(getLocalizedField(profile, "biography", locale))
   : "";
@@ -25,61 +48,303 @@ const education = profile ? getLocalizedField(profile, "education_summary", loca
 const availability = profile
   ? getLocalizedField(profile, "availability_status", locale)
   : "Available";
-const portrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
+const portrait = profile?.avatar_url || "/images/ihwal-portrait.png";
+
+const stats = [
+  {
+    label: isId ? "Proyek" : "Projects",
+    value: projectsResult.total,
+    href: "/projects",
+    icon: "folder" as const,
+  },
+  {
+    label: isId ? "Pengalaman" : "Experience",
+    value: experiences.length,
+    href: "/experience",
+    icon: "briefcase" as const,
+  },
+  {
+    label: isId ? "Keahlian" : "Skills",
+    value: skills.length,
+    href: "/skills",
+    icon: "cpu" as const,
+  },
+  {
+    label: isId ? "Sertifikat" : "Certificates",
+    value: certificates.length,
+    href: "/certificates",
+    icon: "award" as const,
+  },
+];
+
+const topSkills = skills.slice(0, 10);
+const recentExperiences = experiences.slice(0, 3);
 ---
 
-<PublicLayout title="About" settings={settings} socialLinks={socialLinks} locale={locale}>
-  <div class="space-y-10">
+<PublicLayout title={isId ? "Tentang" : "About"} settings={settings} socialLinks={socialLinks} locale={locale}>
+  <div class="space-y-12">
     <Breadcrumbs
       items={[
-        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
-        { label: locale === "id" ? "Tentang" : "About" },
+        { label: isId ? "Beranda" : "Home", href: "/" },
+        { label: isId ? "Tentang" : "About" },
       ]}
     />
 
-    <header class="grid gap-8 border-b border-border pb-10 lg:grid-cols-12 lg:items-start">
-      <div data-reveal="left" class="space-y-4 lg:col-span-8">
-        <span class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          {locale === "id" ? "PROFIL" : "PROFILE"}
-        </span>
-        <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          {profile?.full_name ?? "M. Ihwal Maulana"}
-        </h1>
-        <p class="font-mono text-sm text-muted-foreground">{title}</p>
-        <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs text-muted-foreground">
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-foreground">
-            <span class="h-2 w-2 rounded-full bg-accent"></span>
-            {availability}
-          </span>
-          {profile?.location ? <span>{profile.location}</span> : null}
-        </div>
-      </div>
+    <!-- Hero / Profile Header -->
+    <header class="relative overflow-hidden rounded-2xl border border-border bg-surface/70 p-6 sm:p-10">
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent/10 blur-3xl"
+      ></div>
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-accent/5 blur-3xl"
+      ></div>
 
-      <div data-reveal="scale" class="lg:col-span-4">
-        <div class="overflow-hidden rounded-lg border border-border bg-surface p-2">
-          <img src={portrait} alt={profile?.full_name ?? "Portrait"} class="aspect-square w-full rounded object-cover" />
+      <div class="relative grid gap-8 lg:grid-cols-12 lg:items-center">
+        <div data-reveal="left" class="space-y-5 lg:col-span-8">
+          <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs text-muted-foreground">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/80 px-3 py-1 text-foreground">
+              <span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
+              {availability}
+            </span>
+            {profile?.location ? (
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/60 px-3 py-1">
+                <Icon name="map-pin" class="h-3.5 w-3.5 text-accent" />
+                {profile.location}
+              </span>
+            ) : null}
+          </div>
+
+          <div class="space-y-2">
+            <p class="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
+              {isId ? "PROFIL PERSONAL" : "PERSONAL PROFILE"}
+            </p>
+            <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
+              {fullName}
+            </h1>
+            {title ? (
+              <p class="font-mono text-sm text-accent sm:text-base">{title}</p>
+            ) : null}
+          </div>
+
+          {shortBio ? (
+            <p class="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              {shortBio}
+            </p>
+          ) : null}
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href="/contact"
+              class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground transition hover:opacity-90"
+            >
+              <Icon name="mail" class="h-4 w-4" />
+              <span>{isId ? "Hubungi Saya" : "Contact Me"}</span>
+            </a>
+            <a
+              href="/projects"
+              class="inline-flex items-center gap-2 rounded-lg border border-border bg-background/80 px-4 py-2.5 text-sm font-medium text-foreground transition hover:border-accent/60 hover:text-accent"
+            >
+              <Icon name="folder" class="h-4 w-4" />
+              <span>{isId ? "Lihat Proyek" : "View Projects"}</span>
+            </a>
+            {profile?.contact_email ? (
+              <a
+                href={`mailto:${profile.contact_email}`}
+                class="inline-flex items-center gap-1.5 px-2 py-2 font-mono text-xs text-muted-foreground transition hover:text-foreground"
+              >
+                <span>{profile.contact_email}</span>
+                <span>↗</span>
+              </a>
+            ) : null}
+          </div>
+        </div>
+
+        <div data-reveal="scale" class="lg:col-span-4">
+          <div class="group relative mx-auto max-w-xs lg:max-w-none">
+            <div
+              aria-hidden="true"
+              class="absolute -inset-2 rounded-2xl bg-gradient-to-tr from-accent/20 via-transparent to-accent/10 opacity-75 blur-lg transition duration-500 group-hover:opacity-100"
+            ></div>
+            <div class="relative overflow-hidden rounded-2xl border border-border bg-background/90 p-2 shadow-sm">
+              <div class="relative aspect-[4/4.3] overflow-hidden rounded-xl bg-surface">
+                <img
+                  src={portrait}
+                  alt={fullName}
+                  class="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.03]"
+                />
+                <div
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background/80 via-background/20 to-transparent"
+                ></div>
+                <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between font-mono text-[11px] text-foreground/90">
+                  <span class="rounded-md border border-border/70 bg-background/75 px-2 py-0.5 backdrop-blur-sm">
+                    @{fullName.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "ihwal"}
+                  </span>
+                  <span class="h-2 w-2 rounded-full bg-accent"></span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </header>
 
-    <div class="grid gap-10 lg:grid-cols-12">
-      <div data-reveal class="prose-editorial lg:col-span-8" set:html={biographyHtml} />
+    <!-- Quick Stats Strip -->
+    <section data-stagger class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      {stats.map((item) => (
+        <a
+          href={item.href}
+          class="group rounded-xl border border-border bg-surface/60 p-4 transition hover:-translate-y-0.5 hover:border-accent/60 hover:bg-surface"
+        >
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+              {item.label}
+            </span>
+            <span class="rounded-lg border border-border bg-background p-1.5 text-muted-foreground transition group-hover:border-accent/40 group-hover:text-accent">
+              <Icon name={item.icon} class="h-4 w-4" />
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline justify-between">
+            <span class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              {item.value}
+            </span>
+            <span class="font-mono text-xs text-muted-foreground transition group-hover:text-accent">
+              →
+            </span>
+          </div>
+        </a>
+      ))}
+    </section>
 
+    <!-- Main Content Grid -->
+    <div class="grid gap-8 lg:grid-cols-12">
+      <!-- Left Column: Biography + Recent Experience -->
+      <div class="space-y-8 lg:col-span-8">
+        <section data-reveal class="rounded-2xl border border-border bg-surface/60 p-6 sm:p-8">
+          <div class="mb-6 flex items-center gap-2.5 border-b border-border pb-4">
+            <span class="rounded-lg border border-border bg-background p-2 text-accent">
+              <Icon name="user" class="h-4 w-4" />
+            </span>
+            <div>
+              <h2 class="text-base font-semibold text-foreground">
+                {isId ? "Tentang Saya" : "About Me"}
+              </h2>
+              <p class="font-mono text-xs text-muted-foreground">
+                {isId ? "Latar belakang & fokus pengembangan" : "Background & engineering focus"}
+              </p>
+            </div>
+          </div>
+
+          {biographyHtml ? (
+            <div class="prose-editorial" set:html={biographyHtml} />
+          ) : (
+            <p class="text-sm leading-relaxed text-muted-foreground">
+              {shortBio || (isId ? "Belum ada biografi." : "No biography added yet.")}
+            </p>
+          )}
+        </section>
+
+        {recentExperiences.length > 0 ? (
+          <section data-reveal class="rounded-2xl border border-border bg-surface/60 p-6 sm:p-8">
+            <div class="mb-6 flex items-center justify-between gap-4 border-b border-border pb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="rounded-lg border border-border bg-background p-2 text-accent">
+                  <Icon name="briefcase" class="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 class="text-base font-semibold text-foreground">
+                    {isId ? "Perjalanan & Pengalaman" : "Experience Highlights"}
+                  </h2>
+                  <p class="font-mono text-xs text-muted-foreground">
+                    {isId ? "Ringkasan peran terbaru" : "Recent roles & milestones"}
+                  </p>
+                </div>
+              </div>
+              <a
+                href="/experience"
+                class="font-mono text-xs text-muted-foreground transition hover:text-accent"
+              >
+                {isId ? "Lihat semua →" : "View all →"}
+              </a>
+            </div>
+
+            <div class="relative space-y-6 pl-6 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-px before:bg-border">
+              {recentExperiences.map((exp) => {
+                const position = getLocalizedField(exp, "position", locale);
+                const description = getLocalizedField(exp, "description", locale);
+                return (
+                  <div class="relative">
+                    <span class="absolute -left-6 top-1.5 h-3.5 w-3.5 rounded-full border-2 border-accent bg-background"></span>
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 class="text-sm font-semibold text-foreground">{position}</h3>
+                      <span class="font-mono text-xs text-muted-foreground">
+                        {exp.start_date} — {exp.is_current ? tCommon.present : (exp.end_date ?? "")}
+                      </span>
+                    </div>
+                    <p class="mt-0.5 font-mono text-xs text-accent">{exp.organization}</p>
+                    {description ? (
+                      <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                        {description}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+      </div>
+
+      <!-- Right Sidebar -->
       <aside class="space-y-6 lg:col-span-4">
         {education ? (
-          <div data-reveal class="rounded-lg border border-border bg-surface p-5">
-            <h2 class="mb-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
-              {locale === "id" ? "Pendidikan" : "Education"}
-            </h2>
+          <div data-reveal class="rounded-2xl border border-border bg-surface/60 p-6">
+            <div class="mb-3 flex items-center gap-2">
+              <Icon name="sparkles" class="h-4 w-4 text-accent" />
+              <h2 class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                {isId ? "Pendidikan" : "Education"}
+              </h2>
+            </div>
             <p class="text-sm leading-relaxed text-foreground">{education}</p>
           </div>
         ) : null}
 
+        {topSkills.length > 0 ? (
+          <div data-reveal class="rounded-2xl border border-border bg-surface/60 p-6">
+            <div class="mb-4 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <Icon name="code" class="h-4 w-4 text-accent" />
+                <h2 class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                  {isId ? "Teknologi Utama" : "Core Stack"}
+                </h2>
+              </div>
+              <a
+                href="/skills"
+                class="font-mono text-xs text-muted-foreground transition hover:text-accent"
+              >
+                {isId ? "Semua →" : "All →"}
+              </a>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              {topSkills.map((skill) => (
+                <span class="rounded-lg border border-border bg-background/80 px-2.5 py-1 font-mono text-xs text-foreground transition hover:border-accent/60">
+                  {skill.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {socialLinks.length > 0 ? (
-          <div data-reveal class="rounded-lg border border-border bg-surface p-5">
-            <h2 class="mb-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
-              {locale === "id" ? "Tautan" : "Links"}
-            </h2>
+          <div data-reveal class="rounded-2xl border border-border bg-surface/60 p-6">
+            <div class="mb-4 flex items-center gap-2">
+              <Icon name="layers" class="h-4 w-4 text-accent" />
+              <h2 class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                {isId ? "Tautan & Sosial" : "Connect"}
+              </h2>
+            </div>
             <ul class="space-y-2">
               {socialLinks.map((link) => (
                 <li>
@@ -87,15 +352,42 @@ const portrait = profile?.avatar_url || "/images/ihwal-portrait.svg";
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-sm text-foreground underline decoration-border underline-offset-4 hover:decoration-accent"
+                    class="flex items-center justify-between rounded-lg border border-border bg-background/70 px-3 py-2 text-sm text-foreground transition hover:border-accent/60 hover:text-accent"
                   >
-                    {link.label} ↗
+                    <span>{link.label}</span>
+                    <span class="font-mono text-xs text-muted-foreground">↗</span>
                   </a>
                 </li>
               ))}
             </ul>
           </div>
         ) : null}
+
+        <div
+          data-reveal
+          class="rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/10 via-surface to-surface p-6"
+        >
+          <p class="font-mono text-xs uppercase tracking-widest text-accent">
+            {isId ? "KOLABORASI" : "LET'S WORK TOGETHER"}
+          </p>
+          <h3 class="mt-2 text-base font-semibold text-foreground">
+            {isId
+              ? "Punya ide proyek atau butuh developer?"
+              : "Have a project in mind or looking to collaborate?"}
+          </h3>
+          <p class="mt-1.5 text-sm text-muted-foreground">
+            {isId
+              ? "Terbuka untuk diskusi proyek web, sistem interaktif, maupun peluang kerja."
+              : "Open to discussing web applications, interactive systems, and engineering opportunities."}
+          </p>
+          <a
+            href="/contact"
+            class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition hover:opacity-90"
+          >
+            <Icon name="mail" class="h-4 w-4" />
+            <span>{isId ? "Kirim Pesan" : "Send a Message"}</span>
+          </a>
+        </div>
       </aside>
     </div>
   </div>
