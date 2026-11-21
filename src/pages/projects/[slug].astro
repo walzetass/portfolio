@@ -1,6 +1,7 @@
 ---
 import PublicLayout from "@/layouts/PublicLayout.astro";
 import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import Icon from "@/components/astro/Icon.astro";
 import {
   getPublicLocale,
   getPublicSiteSettings,
@@ -13,6 +14,7 @@ import { getLocalizedField } from "@/lib/utils";
 
 const { slug } = Astro.params;
 const locale = getPublicLocale(Astro.cookies);
+const isId = locale === "id";
 const t = publicDictionary[locale].projects;
 
 const [settings, socialLinks, project] = await Promise.all([
@@ -27,7 +29,52 @@ if (!project) {
 
 const title = getLocalizedField(project, "title", locale);
 const shortDesc = getLocalizedField(project, "short_description", locale);
-const htmlDesc = await renderSafeMarkdown(getLocalizedField(project, "description", locale));
+const rawDesc = getLocalizedField(project, "description", locale) || "";
+const htmlDesc = await renderSafeMarkdown(rawDesc);
+
+const timelineText = project.start_date
+  ? `${project.start_date}${project.completion_date ? ` — ${project.completion_date}` : ""}`
+  : isId
+    ? "Aktif"
+    : "Ongoing";
+
+const statusLabel = project.project_status.replace(/_/g, " ");
+const techCount = project.technologies?.length ?? 0;
+
+// Extract optional structured Problem / Solution / Impact blocks if authored with markdown headings
+function extractCaseStudySection(md: string, patterns: RegExp[]): string | null {
+  const lines = md.split(/\r?\n/);
+  let capturing = false;
+  const collected: string[] = [];
+  for (const line of lines) {
+    const headingMatch = line.match(/^#{1,3}\s+(.+)$/);
+    if (headingMatch) {
+      if (capturing) break;
+      const headingText = headingMatch[1].trim();
+      if (patterns.some((p) => p.test(headingText))) {
+        capturing = true;
+      }
+      continue;
+    }
+    if (capturing) {
+      collected.push(line);
+    }
+  }
+  const result = collected.join("\n").trim();
+  return result.length > 0 ? result : null;
+}
+
+const problemBlock = extractCaseStudySection(rawDesc, [/problem|challenge|masalah|tantangan|latar belakang/i]);
+const solutionBlock = extractCaseStudySection(rawDesc, [/solution|architecture|solusi|arsitektur|implementasi/i]);
+const impactBlock = extractCaseStudySection(rawDesc, [/impact|result|outcome|hasil|dampak/i]);
+
+const [problemHtml, solutionHtml, impactHtml] = await Promise.all([
+  problemBlock ? renderSafeMarkdown(problemBlock) : Promise.resolve(""),
+  solutionBlock ? renderSafeMarkdown(solutionBlock) : Promise.resolve(""),
+  impactBlock ? renderSafeMarkdown(impactBlock) : Promise.resolve(""),
+]);
+
+const hasStructuredCaseStudy = Boolean(problemHtml || solutionHtml || impactHtml);
 ---
 
 <PublicLayout
@@ -41,42 +88,42 @@ const htmlDesc = await renderSafeMarkdown(getLocalizedField(project, "descriptio
   <article class="space-y-10">
     <Breadcrumbs
       items={[
-        { label: locale === "id" ? "Beranda" : "Home", href: "/" },
+        { label: isId ? "Beranda" : "Home", href: "/" },
         { label: t.title, href: "/projects" },
         { label: title },
       ]}
     />
 
-    <header class="space-y-4 border-b border-border pb-8">
-      <div class="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+    <!-- Header -->
+    <header class="space-y-6 border-b border-border pb-8">
+      <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+        <span class="rounded-md border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-foreground">
+          {isId ? "STUDI KASUS" : "CASE STUDY"}
+        </span>
         <span>{project.category}</span>
-        <span>/</span>
-        <span>{project.project_status.replace("_", " ")}</span>
-        {project.start_date ? (
-          <>
-            <span>/</span>
-            <span>
-              {project.start_date}
-              {project.completion_date ? ` — ${project.completion_date}` : ""}
-            </span>
-          </>
-        ) : null}
+        <span class="text-border">/</span>
+        <span>{statusLabel}</span>
       </div>
 
-      <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-        {title}
-      </h1>
-      <p class="max-w-3xl text-base leading-relaxed text-muted-foreground">{shortDesc}</p>
+      <div class="space-y-3">
+        <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          {title}
+        </h1>
+        <p class="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          {shortDesc}
+        </p>
+      </div>
 
-      <div class="flex flex-wrap items-center gap-3 pt-2">
+      <div class="flex flex-wrap items-center gap-3 pt-1">
         {project.demo_url ? (
           <a
             href={project.demo_url}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex h-10 items-center rounded-md bg-accent px-4 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground"
+            class="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground transition-[transform,opacity] duration-200 hover:-translate-y-0.5 hover:opacity-95"
           >
-            {t.liveDemo} ↗
+            <span>{t.liveDemo}</span>
+            <span>↗</span>
           </a>
         ) : null}
         {project.github_url ? (
@@ -84,58 +131,182 @@ const htmlDesc = await renderSafeMarkdown(getLocalizedField(project, "descriptio
             href={project.github_url}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex h-10 items-center rounded-md border border-border bg-surface px-4 font-mono text-xs font-medium uppercase tracking-wider text-foreground"
+            class="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 font-mono text-xs font-medium uppercase tracking-wider text-foreground transition-colors hover:border-foreground/40"
           >
-            {t.sourceCode} ↗
+            <Icon name="code" class="h-3.5 w-3.5" />
+            <span>{t.sourceCode}</span>
+            <span>↗</span>
           </a>
         ) : null}
       </div>
+
+      <!-- Compact Project Metadata Strip -->
+      <div class="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
+        <div class="rounded-xl border border-border bg-surface/60 px-4 py-3">
+          <span class="block font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            {isId ? "Kategori" : "Category"}
+          </span>
+          <span class="mt-1 block truncate text-sm font-medium text-foreground">
+            {project.category}
+          </span>
+        </div>
+        <div class="rounded-xl border border-border bg-surface/60 px-4 py-3">
+          <span class="block font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            {isId ? "Status" : "Status"}
+          </span>
+          <span class="mt-1 block truncate text-sm font-medium capitalize text-foreground">
+            {statusLabel}
+          </span>
+        </div>
+        <div class="rounded-xl border border-border bg-surface/60 px-4 py-3">
+          <span class="block font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            {isId ? "Linimasa" : "Timeline"}
+          </span>
+          <span class="mt-1 block truncate font-mono text-xs font-medium text-foreground">
+            {timelineText}
+          </span>
+        </div>
+        <div class="rounded-xl border border-border bg-surface/60 px-4 py-3">
+          <span class="block font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            {isId ? "Teknologi" : "Tech Stack"}
+          </span>
+          <span class="mt-1 block font-mono text-xs font-medium text-foreground">
+            {techCount} {isId ? "Tools" : "Technologies"}
+          </span>
+        </div>
+      </div>
     </header>
 
+    <!-- Cover Media -->
     {project.cover_url ? (
       <button
         type="button"
         data-lightbox-src={project.cover_url}
         data-lightbox-alt={title}
-        class="block w-full overflow-hidden rounded-lg border border-border bg-surface"
+        class="group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-border bg-surface"
       >
-        <img src={project.cover_url} alt={title} class="max-h-[560px] w-full bg-background object-contain p-2" />
+        <img
+          src={project.cover_url}
+          alt={title}
+          decoding="async"
+          class="max-h-[560px] w-full bg-background object-contain p-2 transition-transform duration-300 group-hover:scale-[1.01]"
+        />
+        <span class="pointer-events-none absolute bottom-3 right-3 rounded-lg border border-border/80 bg-background/85 px-2.5 py-1 font-mono text-[11px] text-foreground backdrop-blur-sm opacity-90 transition-opacity group-hover:opacity-100">
+          {isId ? "Perbesar ↗" : "Inspect ↗"}
+        </span>
       </button>
     ) : null}
 
-    <div class="grid gap-10 lg:grid-cols-12">
-      <div class="prose-editorial lg:col-span-8" set:html={htmlDesc} />
+    <!-- Optional Structured Problem -> Solution -> Impact Highlight Cards -->
+    {hasStructuredCaseStudy ? (
+      <section class="grid gap-4 md:grid-cols-3">
+        {problemHtml ? (
+          <div class="rounded-xl border border-border bg-surface/60 p-5">
+            <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
+              01 / {isId ? "MASALAH" : "PROBLEM"}
+            </span>
+            <div class="prose-editorial mt-2 text-sm" set:html={problemHtml} />
+          </div>
+        ) : null}
+        {solutionHtml ? (
+          <div class="rounded-xl border border-border bg-surface/60 p-5">
+            <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
+              02 / {isId ? "ARSITEKTUR & SOLUSI" : "ARCHITECTURE & SOLUTION"}
+            </span>
+            <div class="prose-editorial mt-2 text-sm" set:html={solutionHtml} />
+          </div>
+        ) : null}
+        {impactHtml ? (
+          <div class="rounded-xl border border-border bg-surface/60 p-5">
+            <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
+              03 / {isId ? "HASIL & DAMPAK" : "IMPACT & RESULT"}
+            </span>
+            <div class="prose-editorial mt-2 text-sm" set:html={impactHtml} />
+          </div>
+        ) : null}
+      </section>
+    ) : null}
+
+    <!-- Main Case Study Narrative + Sticky Sidebar -->
+    <div class="grid gap-8 lg:grid-cols-12">
+      <div class="lg:col-span-8">
+        <section class="rounded-2xl border border-border bg-surface/60 p-6 sm:p-8">
+          <div class="mb-5 flex items-center gap-2 border-b border-border pb-3.5">
+            <Icon name="layers" class="h-4 w-4 text-accent" />
+            <h2 class="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              {isId ? "RINGKASAN TEKNIS & IMPLEMENTASI" : "ENGINEERING OVERVIEW"}
+            </h2>
+          </div>
+          <div class="prose-editorial" set:html={htmlDesc} />
+        </section>
+      </div>
 
       <aside class="space-y-6 lg:col-span-4">
         {project.technologies && project.technologies.length > 0 ? (
-          <div class="rounded-lg border border-border bg-surface p-5">
-            <h2 class="mb-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
-              {t.technologies}
+          <div class="rounded-2xl border border-border bg-surface/60 p-6">
+            <h2 class="mb-3.5 flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              <Icon name="cpu" class="h-4 w-4 text-accent" />
+              <span>{t.technologies}</span>
             </h2>
             <div class="flex flex-wrap gap-1.5">
               {project.technologies.map((tech) => (
-                <span class="inline-flex items-center rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
+                <span class="inline-flex items-center rounded-md border border-border bg-background/80 px-2.5 py-1 font-mono text-xs font-medium text-foreground">
                   {tech.name}
                 </span>
               ))}
             </div>
           </div>
         ) : null}
+
+        <div class="rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/10 via-surface to-surface p-6">
+          <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
+            {isId ? "DISKUSI PROYEK" : "BUILD SOMETHING SIMILAR"}
+          </p>
+          <h3 class="mt-2 text-base font-semibold text-foreground">
+            {isId ? "Butuh solusi serupa untuk bisnis Anda?" : "Interested in a similar engineering solution?"}
+          </h3>
+          <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+            {isId
+              ? "Mari diskusikan kebutuhan arsitektur, desain sistem, atau pengembangan aplikasi Anda."
+              : "Let's discuss system architecture, technical requirements, or custom application development."}
+          </p>
+          <a
+            href="/contact"
+            class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground transition-opacity hover:opacity-90"
+          >
+            <Icon name="mail" class="h-3.5 w-3.5" />
+            <span>{isId ? "Hubungi Saya" : "Get in Touch"}</span>
+          </a>
+        </div>
       </aside>
     </div>
 
+    <!-- Gallery -->
     {project.project_images && project.project_images.length > 0 ? (
       <section class="space-y-4 border-t border-border pt-8">
-        <h2 class="font-mono text-xs uppercase tracking-widest text-muted-foreground">Gallery</h2>
+        <div class="flex items-center justify-between">
+          <h2 class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+            {isId ? "GALERI TAMPILAN" : "SCREENSHOTS GALLERY"}
+          </h2>
+          <span class="font-mono text-[11px] text-muted-foreground">
+            {isId ? "Klik gambar untuk memperbesar" : "Click any image to inspect"}
+          </span>
+        </div>
         <div class="grid gap-4 sm:grid-cols-2">
           {project.project_images.map((img) => (
             <button
               type="button"
               data-lightbox-src={img.image_url}
               data-lightbox-alt={img.alt_text || title}
-              class="block overflow-hidden rounded-lg border border-border bg-surface"
+              class="group block cursor-zoom-in overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-foreground/35"
             >
-              <img src={img.image_url} alt={img.alt_text || title} loading="lazy" class="aspect-video w-full bg-background object-contain p-1.5" />
+              <img
+                src={img.image_url}
+                alt={img.alt_text || title}
+                loading="lazy"
+                decoding="async"
+                class="aspect-video w-full bg-background object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
+              />
             </button>
           ))}
         </div>
