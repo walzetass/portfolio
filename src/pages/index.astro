@@ -64,7 +64,7 @@ const tickerItems = Array.from(
   <div class="space-y-24">
     <!-- 1. Hero Section + Flush Full-Width Ticker -->
     <div>
-      <section class="grid gap-8 pt-0 lg:grid-cols-12 lg:items-end">
+      <section data-nav-section="/" class="grid gap-8 pt-0 lg:grid-cols-12 lg:items-end">
         <div data-reveal="left" class="space-y-5 lg:col-span-7 lg:self-center lg:pb-8">
         <div class="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 font-mono text-xs text-muted-foreground">
           <span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
@@ -179,7 +179,7 @@ const tickerItems = Array.from(
     </div>
 
     <!-- 2. Featured Projects -->
-    <section class="space-y-8">
+    <section id="projects-section" data-nav-section="/projects" class="space-y-8 scroll-mt-24">
       <div data-reveal>
         <SectionHeading
           index="01 / WORK"
@@ -211,7 +211,7 @@ const tickerItems = Array.from(
     <!-- 3. Featured Games Lab -->
     {
       featuredGames.length > 0 ? (
-        <section class="space-y-8">
+        <section id="games-section" data-nav-section="/games" class="space-y-8 scroll-mt-24">
           <div data-reveal>
             <SectionHeading
               index="02 / GAMES LAB"
@@ -249,7 +249,7 @@ const tickerItems = Array.from(
     }
 
     <!-- 4. Skills Overview -->
-    <section class="space-y-8">
+    <section id="skills-section" data-nav-section="/skills" class="space-y-8 scroll-mt-24">
       <div data-reveal>
         <SectionHeading
           index="03 / CAPABILITIES"
@@ -279,7 +279,7 @@ const tickerItems = Array.from(
     </section>
 
     <!-- 5. Experience Highlight -->
-    <section class="space-y-8">
+    <section id="experience-section" data-nav-section="/experience" class="space-y-8 scroll-mt-24">
       <div data-reveal>
         <SectionHeading
           index="04 / EXPERIENCE"
@@ -336,8 +336,10 @@ const tickerItems = Array.from(
 
     <!-- 6. Contact CTA -->
     <section
+      id="contact-section"
+      data-nav-section="/contact"
       data-reveal="scale"
-      class="rounded-lg border border-border bg-surface p-8 transition-colors hover:border-foreground/30 sm:p-10"
+      class="scroll-mt-24 rounded-lg border border-border bg-surface p-8 transition-colors hover:border-foreground/30 sm:p-10"
     >
       <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div class="max-w-xl space-y-2">
