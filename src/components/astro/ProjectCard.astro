@@ -11,10 +11,12 @@ const { project, locale } = Astro.props;
 const title = getLocalizedField(project, "title", locale);
 const shortDesc = getLocalizedField(project, "short_description", locale);
 
-const mobilePattern = /mobile|android|ios|flutter|react\s*native|kotlin|swift/i;
+const desktopPattern = /desktop|web|dashboard|admin|saas|landing|website|portal|erp|pos\s*desktop/i;
+const mobileCategoryPattern = /\b(mobile|android|ios)\b/i;
+const isExplicitDesktop =
+  desktopPattern.test(title) || desktopPattern.test(project.category || "");
 const isMobileProject =
-  mobilePattern.test(project.category || "") ||
-  (project.technologies ?? []).some((tech) => mobilePattern.test(tech.name));
+  !isExplicitDesktop && mobileCategoryPattern.test(project.category || "");
 ---
 
 <article class="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_10px_28px_rgba(0,0,0,0.32)]">

@@ -5,6 +5,7 @@ import Icon from "@/components/astro/Icon.astro";
 import SkillsThreeCanvas from "@/components/astro/SkillsThreeCanvas.astro";
 import {
   getPublicLocale,
+  getPublicProfile,
   getPublicSiteSettings,
   getPublicSocialLinks,
   getPublishedSkills,
@@ -26,11 +27,17 @@ const CATEGORY_LABELS: Record<
 };
 
 const locale = getPublicLocale(Astro.cookies);
-const [settings, socialLinks, skills] = await Promise.all([
+const [settings, socialLinks, profile, skills] = await Promise.all([
   getPublicSiteSettings(Astro.cookies, Astro.request),
   getPublicSocialLinks(Astro.cookies, Astro.request),
+  getPublicProfile(Astro.cookies, Astro.request),
   getPublishedSkills(Astro.cookies, Astro.request),
 ]);
+
+const ownerName = profile?.full_name ?? "M. Ihwal Maulana";
+const ownerTitle = profile
+  ? getLocalizedField(profile, "professional_title", locale)
+  : "Software Engineer";
 
 const categories = Object.keys(CATEGORY_LABELS) as SkillCategory[];
 const grouped = categories.reduce<Record<SkillCategory, Skill[]>>(
@@ -77,14 +84,17 @@ const grouped = categories.reduce<Record<SkillCategory, Skill[]>>(
         <>
           <SkillsThreeCanvas
             locale={locale}
-            layers={categories
-              .filter((cat) => grouped[cat].length > 0)
-              .map((cat) => ({
-                key: cat,
-                label: CATEGORY_LABELS[cat][locale],
-                count: grouped[cat].length,
-                items: grouped[cat].map((s) => s.name),
-              }))}
+            ownerName={ownerName}
+            ownerTitle={ownerTitle}
+            categoryCount={categories.filter((cat) => grouped[cat].length > 0).length}
+            skills={skills.map((s) => ({
+              id: s.id,
+              name: s.name,
+              category: s.category,
+              categoryLabel: CATEGORY_LABELS[s.category]?.[locale] ?? s.category,
+              description: getLocalizedField(s, "description", locale) || null,
+              proficiencyLabel: getLocalizedField(s, "proficiency_label", locale) || null,
+            }))}
           />
 
           <div class="grid gap-6 md:grid-cols-2">
