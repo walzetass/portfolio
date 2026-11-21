@@ -10,37 +10,63 @@ interface Props {
 const { project, locale } = Astro.props;
 const title = getLocalizedField(project, "title", locale);
 const shortDesc = getLocalizedField(project, "short_description", locale);
+
+const mobilePattern = /mobile|android|ios|flutter|react\s*native|kotlin|swift/i;
+const isMobileProject =
+  mobilePattern.test(project.category || "") ||
+  (project.technologies ?? []).some((tech) => mobilePattern.test(tech.name));
 ---
 
-<article class="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-foreground/40">
-  <a href={`/projects/${project.slug}`} class="block overflow-hidden border-b border-border bg-background">
+<article class="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_10px_28px_rgba(0,0,0,0.32)]">
+  <a
+    href={`/projects/${project.slug}`}
+    class="relative block aspect-[16/10] w-full overflow-hidden border-b border-border bg-background"
+  >
     {
       project.cover_url ? (
-        <img
-          src={project.cover_url}
-          alt={title}
-          loading="lazy"
-          class="aspect-[16/10] w-full bg-background object-contain p-1.5 transition-transform duration-300 group-hover:scale-[1.02]"
-        />
+        isMobileProject ? (
+          <div class="flex h-full w-full items-center justify-center bg-gradient-to-b from-background via-surface/50 to-background px-6 py-4">
+            <div class="relative h-full aspect-[9/19] overflow-hidden rounded-[18px] border border-border/90 bg-surface shadow-sm transition-transform duration-300 group-hover:scale-[1.03]">
+              <img
+                src={project.cover_url}
+                alt={title}
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover object-top"
+              />
+            </div>
+          </div>
+        ) : (
+          <div data-media-stage class="h-full w-full overflow-hidden bg-background">
+            <img
+              src={project.cover_url}
+              alt={title}
+              loading="lazy"
+              decoding="async"
+              data-adaptive-cover
+              class="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+          </div>
+        )
       ) : (
-        <div class="flex aspect-[16/10] w-full items-center justify-center bg-background font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        <div class="flex h-full w-full items-center justify-center bg-background font-mono text-xs uppercase tracking-widest text-muted-foreground">
           {project.category}
         </div>
       )
     }
   </a>
 
-  <div class="flex flex-1 flex-col justify-between p-5">
+  <div class="flex flex-1 flex-col justify-between p-5 sm:p-6">
     <div class="space-y-3">
       <div class="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-        <span>{project.category}</span>
-        <span class="rounded border border-border px-1.5 py-0.5">
+        <span class="truncate">{project.category}</span>
+        <span class="shrink-0 rounded-md border border-border bg-background/70 px-2 py-0.5 text-[10px]">
           {project.project_status.replace("_", " ")}
         </span>
       </div>
 
       <a href={`/projects/${project.slug}`} class="block">
-        <h3 class="text-lg font-semibold tracking-tight text-foreground group-hover:underline group-hover:decoration-accent group-hover:underline-offset-4">
+        <h3 class="text-lg font-semibold tracking-tight text-foreground transition-colors group-hover:text-accent">
           {title}
         </h3>
       </a>
@@ -55,32 +81,48 @@ const shortDesc = getLocalizedField(project, "short_description", locale);
         project.technologies && project.technologies.length > 0 ? (
           <div class="flex flex-wrap gap-1.5">
             {project.technologies.slice(0, 4).map((tech) => (
-              <span class="inline-flex items-center rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
+              <span class="inline-flex items-center rounded-md border border-border/80 bg-background/80 px-2 py-0.5 font-mono text-[11px] font-medium text-foreground/90">
                 {tech.name}
               </span>
             ))}
+            {project.technologies.length > 4 ? (
+              <span class="inline-flex items-center rounded-md border border-border/60 bg-background/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                +{project.technologies.length - 4}
+              </span>
+            ) : null}
           </div>
         ) : null
       }
 
-      <div class="flex items-center justify-between border-t border-border pt-3">
+      <div class="flex items-center justify-between border-t border-border/80 pt-3.5">
         <a
           href={`/projects/${project.slug}`}
-          class="font-mono text-xs font-medium text-foreground"
+          class="inline-flex items-center gap-1 font-mono text-xs font-medium text-foreground transition-colors hover:text-accent"
         >
-          Details ↗
+          <span>{locale === "id" ? "Detail" : "Details"}</span>
+          <span>↗</span>
         </a>
         <div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
           {
             project.github_url ? (
-              <a href={project.github_url} target="_blank" rel="noopener noreferrer" class="hover:text-foreground">
+              <a
+                href={project.github_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="transition-colors hover:text-foreground"
+              >
                 GitHub
               </a>
             ) : null
           }
           {
             project.demo_url ? (
-              <a href={project.demo_url} target="_blank" rel="noopener noreferrer" class="hover:text-foreground">
+              <a
+                href={project.demo_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="transition-colors hover:text-foreground"
+              >
                 Demo
               </a>
             ) : null
@@ -90,3 +132,37 @@ const shortDesc = getLocalizedField(project, "short_description", locale);
     </div>
   </div>
 </article>
+
+<script is:inline>
+  (function () {
+    if (window.__adaptiveProjectCoversInit) return;
+    window.__adaptiveProjectCoversInit = true;
+
+    function adaptImage(img) {
+      if (!img || !img.naturalWidth || !img.naturalHeight) return;
+      if (img.naturalHeight > img.naturalWidth * 1.15) {
+        var stage = img.closest("[data-media-stage]");
+        if (!stage || stage.getAttribute("data-portrait-adapted") === "true") return;
+        stage.setAttribute("data-portrait-adapted", "true");
+        stage.className =
+          "flex h-full w-full items-center justify-center bg-gradient-to-b from-background via-surface/50 to-background px-6 py-4";
+        var frame = document.createElement("div");
+        frame.className =
+          "relative h-full aspect-[9/19] overflow-hidden rounded-[18px] border border-border/90 bg-surface shadow-sm transition-transform duration-300 group-hover:scale-[1.03]";
+        img.className = "h-full w-full object-cover object-top";
+        img.parentNode.insertBefore(frame, img);
+        frame.appendChild(img);
+      }
+    }
+
+    document.querySelectorAll("img[data-adaptive-cover]").forEach(function (img) {
+      if (img.complete) {
+        adaptImage(img);
+      } else {
+        img.addEventListener("load", function () {
+          adaptImage(img);
+        }, { once: true });
+      }
+    });
+  })();
+</script>
