@@ -32,56 +32,80 @@ const assets = await getAdminMediaAssets();
 ---
 
 <AdminLayout title="Media Library" userEmail={admin.user.email ?? "owner"}>
-  <div class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
-      <div>
+  <div class="min-w-0 space-y-6">
+    <div class="flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div class="min-w-0">
         <p class="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
-          Storage
+          Storage · {assets.length} File
         </p>
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Media Library</h1>
       </div>
 
-      <label class="cursor-pointer bg-[var(--accent)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#171717] transition hover:opacity-90">
+      <label class="inline-flex w-full cursor-pointer items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--accent-foreground)] transition hover:opacity-90 sm:w-auto">
         + Upload Gambar
         <input id="media-upload-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" class="hidden" />
       </label>
     </div>
 
     {notice && (
-      <div class="border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
+      <div class="rounded-lg border border-[var(--accent)] bg-[var(--accent)]/15 px-4 py-3 text-sm">
         {notice}
       </div>
     )}
-    <p id="media-upload-status" class="font-mono text-xs text-[var(--text-secondary)]"></p>
+    <p id="media-upload-status" class="empty:hidden font-mono text-xs text-[var(--text-secondary)]"></p>
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {assets.length === 0 ? (
-        <p class="text-sm text-[var(--text-secondary)]">Belum ada file media diunggah.</p>
+        <div class="col-span-full rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center text-sm text-[var(--text-secondary)]">
+          Belum ada file media diunggah.
+        </div>
       ) : (
         assets.map((asset) => (
-          <div class="border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col justify-between gap-3">
-            <div>
+          <article class="flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-4">
+            <div class="min-w-0">
               {asset.mime_type.startsWith("image/") && asset.public_url.startsWith("http") && (
-                <img
-                  src={asset.public_url}
-                  alt={asset.filename}
-                  class="mb-3 h-40 w-full object-cover border border-[var(--border)]"
-                  loading="lazy"
-                />
+                <a
+                  href={asset.public_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mb-3 block aspect-[16/10] w-full overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg)]"
+                >
+                  <img
+                    src={asset.public_url}
+                    alt={asset.filename}
+                    class="h-full w-full object-contain p-1.5 transition-transform duration-200 hover:scale-[1.02]"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </a>
               )}
-              <p class="truncate text-sm font-medium">{asset.filename}</p>
-              <p class="font-mono text-[11px] text-[var(--text-secondary)]">
+              <p class="truncate text-sm font-medium text-[var(--text-primary)]" title={asset.filename}>
+                {asset.filename}
+              </p>
+              <p class="mt-0.5 truncate font-mono text-[11px] text-[var(--text-secondary)]">
                 {asset.bucket_id} · {Math.round(asset.file_size / 1024)} KB
               </p>
             </div>
-            <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-              <button
-                type="button"
-                data-copy-url={asset.public_url}
-                class="font-mono text-xs underline underline-offset-4 cursor-pointer"
-              >
-                Salin URL
-              </button>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-copy-url={asset.public_url}
+                  class="inline-flex min-h-[34px] cursor-pointer items-center rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+                >
+                  Salin URL
+                </button>
+                <a
+                  href={asset.public_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex min-h-[34px] items-center rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+                >
+                  Buka ↗
+                </a>
+              </div>
+
               <form
                 method="POST"
                 data-confirm-title="Hapus File Media"
@@ -93,12 +117,15 @@ const assets = await getAdminMediaAssets();
                 <input type="hidden" name="id" value={asset.id} />
                 <input type="hidden" name="bucket_id" value={asset.bucket_id} />
                 <input type="hidden" name="storage_path" value={asset.storage_path} />
-                <button type="submit" class="font-mono text-xs text-red-500 hover:underline cursor-pointer">
+                <button
+                  type="submit"
+                  class="inline-flex min-h-[34px] cursor-pointer items-center rounded-md border border-red-500/25 bg-red-500/10 px-2.5 py-1 font-mono text-xs text-red-500 transition hover:bg-red-500/20"
+                >
                   Hapus
                 </button>
               </form>
             </div>
-          </div>
+          </article>
         ))
       )}
     </div>
