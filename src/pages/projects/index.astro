@@ -104,7 +104,12 @@ const pageUrl = (p: number) => {
         <>
           <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {result.projects.map((project, idx) => (
-              <div data-reveal data-delay={String((idx % 3) * 80)}>
+              <div
+                data-reveal
+                data-delay={String((idx % 3) * 80)}
+                data-parallax={idx % 3 === 1 ? "12" : idx % 3 === 2 ? "-6" : "0"}
+                data-parallax-desktop-only="true"
+              >
                 <ProjectCard project={project} locale={locale} />
               </div>
             ))}

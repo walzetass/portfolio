@@ -102,7 +102,7 @@ const capabilityGroups = [
     <!-- 1. Hero Section + Flush Full-Width Ticker -->
     <div>
       <section data-nav-section="/" class="grid gap-10 pt-2 lg:grid-cols-12 lg:items-end lg:gap-8 lg:pt-4">
-        <div data-reveal="left" class="space-y-6 lg:col-span-7 lg:self-center lg:pb-10">
+        <div data-reveal="left" data-parallax-hero="-18" class="space-y-6 lg:col-span-7 lg:self-center lg:pb-10">
         <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 font-mono text-xs text-muted-foreground">
           <span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
           <span>{availability}</span>
@@ -173,7 +173,7 @@ const capabilityGroups = [
         ) : null}
       </div>
 
-      <div data-reveal="scale" data-delay="100" class="flex justify-center lg:col-span-5 lg:justify-end lg:pr-6">
+      <div data-reveal="scale" data-delay="100" data-parallax-hero="16" class="flex justify-center lg:col-span-5 lg:justify-end lg:pr-6">
         <div
           id="hero-portrait-wrap"
           style="-webkit-mask-image: radial-gradient(ellipse 80% 96% at 50% 48%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 80% 96% at 50% 48%, #000 70%, transparent 100%);"
@@ -200,22 +200,24 @@ const capabilityGroups = [
       </div>
     </section>
 
-      <!-- Full-Width Portfolio Marquee Ticker (Right to Left, flush under portrait) -->
+      <!-- Full-Width Portfolio Marquee Ticker (Right to Left, scroll-reactive horizontal drift) -->
       <div
         aria-label="Portfolio highlights ticker"
         class="marquee-wrap relative left-1/2 w-screen -translate-x-1/2 overflow-hidden border-y border-border bg-surface/70 py-3.5 backdrop-blur-xs"
       >
-        <div class="marquee-track">
-          {[0, 1].map((dup) => (
-            <div class="flex shrink-0 items-center gap-6 pr-6" aria-hidden={dup === 1 ? "true" : undefined}>
-              {tickerItems.map((item) => (
-                <span class="inline-flex items-center gap-6 font-mono text-xs font-medium tracking-[0.16em] text-muted-foreground">
-                  <span class="whitespace-nowrap text-foreground/90">{item}</span>
-                  <span class="h-1.5 w-1.5 shrink-0 rounded-xs bg-accent"></span>
-                </span>
-              ))}
-            </div>
-          ))}
+        <div data-parallax-x="-120">
+          <div class="marquee-track">
+            {[0, 1].map((dup) => (
+              <div class="flex shrink-0 items-center gap-6 pr-6" aria-hidden={dup === 1 ? "true" : undefined}>
+                {tickerItems.map((item) => (
+                  <span class="inline-flex items-center gap-6 font-mono text-xs font-medium tracking-[0.16em] text-muted-foreground">
+                    <span class="whitespace-nowrap text-foreground/90">{item}</span>
+                    <span class="h-1.5 w-1.5 shrink-0 rounded-xs bg-accent"></span>
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -234,7 +236,12 @@ const capabilityGroups = [
         featuredProjects.length > 0 ? (
           <div class="grid gap-6 md:grid-cols-2">
             {featuredProjects.map((project, idx) => (
-              <div data-reveal data-delay={String(idx * 90)}>
+              <div
+                data-reveal
+                data-delay={String(idx * 90)}
+                data-parallax={idx % 2 === 1 ? "16" : "-8"}
+                data-parallax-desktop-only="true"
+              >
                 <ProjectCard project={project} locale={locale} />
               </div>
             ))}

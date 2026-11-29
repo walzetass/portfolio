@@ -28,7 +28,10 @@ const isMobileProject =
       project.cover_url ? (
         isMobileProject ? (
           <div class="flex h-full w-full items-center justify-center bg-gradient-to-b from-background via-surface/50 to-background px-6 py-4">
-            <div class="relative h-full aspect-[9/19] overflow-hidden rounded-[18px] border border-border/90 bg-surface shadow-sm transition-transform duration-300 group-hover:scale-[1.03]">
+            <div
+              data-parallax="10"
+              class="relative h-full aspect-[9/19] overflow-hidden rounded-[18px] border border-border/90 bg-surface shadow-sm transition-transform duration-300 group-hover:scale-[1.03]"
+            >
               <img
                 src={project.cover_url}
                 alt={title}
@@ -40,14 +43,16 @@ const isMobileProject =
           </div>
         ) : (
           <div data-media-stage class="h-full w-full overflow-hidden bg-background">
-            <img
-              src={project.cover_url}
-              alt={title}
-              loading="lazy"
-              decoding="async"
-              data-adaptive-cover
-              class="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-            />
+            <div data-parallax="12" data-parallax-media-inner class="h-full w-full scale-[1.07]">
+              <img
+                src={project.cover_url}
+                alt={title}
+                loading="lazy"
+                decoding="async"
+                data-adaptive-cover
+                class="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            </div>
           </div>
         )
       ) : (
@@ -148,12 +153,21 @@ const isMobileProject =
         stage.setAttribute("data-portrait-adapted", "true");
         stage.className =
           "flex h-full w-full items-center justify-center bg-gradient-to-b from-background via-surface/50 to-background px-6 py-4";
-        var frame = document.createElement("div");
-        frame.className =
-          "relative h-full aspect-[9/19] overflow-hidden rounded-[18px] border border-border/90 bg-surface shadow-sm transition-transform duration-300 group-hover:scale-[1.03]";
-        img.className = "h-full w-full object-cover object-top";
-        img.parentNode.insertBefore(frame, img);
-        frame.appendChild(img);
+        var inner = stage.querySelector("[data-parallax-media-inner]");
+        if (inner) {
+          inner.setAttribute("data-parallax", "10");
+          inner.className =
+            "relative h-full aspect-[9/19] overflow-hidden rounded-[18px] border border-border/90 bg-surface shadow-sm transition-transform duration-300 group-hover:scale-[1.03]";
+          img.className = "h-full w-full object-cover object-top";
+        } else {
+          var frame = document.createElement("div");
+          frame.className =
+            "relative h-full aspect-[9/19] overflow-hidden rounded-[18px] border border-border/90 bg-surface shadow-sm transition-transform duration-300 group-hover:scale-[1.03]";
+          img.className = "h-full w-full object-cover object-top";
+          frame.appendChild(img);
+          stage.innerHTML = "";
+          stage.appendChild(frame);
+        }
       }
     }
 

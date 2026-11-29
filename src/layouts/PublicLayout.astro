@@ -104,7 +104,28 @@ const waHref = waNumber
       })();
     </script>
   </head>
-  <body class="flex min-h-screen flex-col bg-background text-foreground antialiased">
+  <body class="relative flex min-h-screen flex-col bg-background text-foreground antialiased">
+    <!-- Subtle Ambient Parallax Depth Layer -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+    >
+      <div
+        data-parallax-bg="-0.06"
+        class="parallax-dot-grid absolute -inset-x-0 -top-24 -bottom-48 opacity-45 dark:opacity-35"
+      ></div>
+      <div
+        data-parallax-bg="-0.16"
+        class="absolute -right-32 top-16 h-[420px] w-[420px] rounded-full opacity-[0.08] blur-[110px] dark:opacity-[0.13]"
+        style="background: radial-gradient(circle, var(--accent) 0%, transparent 70%);"
+      ></div>
+      <div
+        data-parallax-bg="0.11"
+        class="absolute -left-40 top-[52vh] h-[380px] w-[380px] rounded-full opacity-[0.06] blur-[120px] dark:opacity-[0.1]"
+        style="background: radial-gradient(circle, var(--accent) 0%, transparent 72%);"
+      ></div>
+    </div>
+
     <!-- Top Scroll Progress Bar -->
     <div
       aria-hidden="true"
@@ -244,11 +265,11 @@ const waHref = waNumber
       </div>
     </header>
 
-    <main class="mx-auto w-full max-w-7xl flex-1 px-4 pt-20 pb-12 sm:px-6 sm:pt-24">
+    <main class="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 pt-20 pb-12 sm:px-6 sm:pt-24">
       <slot />
     </main>
 
-    <footer class="mt-20 border-t border-border bg-surface">
+    <footer class="relative z-10 mt-20 border-t border-border bg-surface">
       <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div class="space-y-1">
           <p class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
@@ -630,6 +651,121 @@ const waHref = waNumber
               },
               { passive: true }
             );
+          }
+        }
+
+        // 8. Smooth Lerp Parallax Scrolling Engine (Combo A + B + C)
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          var bgEls = Array.prototype.slice.call(document.querySelectorAll("[data-parallax-bg]"));
+          var heroEls = Array.prototype.slice.call(document.querySelectorAll("[data-parallax-hero]"));
+          var vpEls = Array.prototype.slice.call(document.querySelectorAll("[data-parallax]"));
+          var xEls = Array.prototype.slice.call(document.querySelectorAll("[data-parallax-x]"));
+
+          var items = [];
+          bgEls.forEach(function (el) {
+            items.push({ el: el, kind: "bg", speed: parseFloat(el.getAttribute("data-parallax-bg") || "0"), desktopOnly: false, cur: 0, visible: true });
+          });
+          heroEls.forEach(function (el) {
+            items.push({ el: el, kind: "hero", speed: parseFloat(el.getAttribute("data-parallax-hero") || "0"), desktopOnly: false, cur: 0, visible: true });
+          });
+          vpEls.forEach(function (el) {
+            items.push({
+              el: el,
+              kind: "vp",
+              speed: parseFloat(el.getAttribute("data-parallax") || "0"),
+              desktopOnly: el.getAttribute("data-parallax-desktop-only") === "true",
+              cur: 0,
+              visible: false,
+            });
+          });
+          xEls.forEach(function (el) {
+            items.push({ el: el, kind: "x", speed: parseFloat(el.getAttribute("data-parallax-x") || "0"), desktopOnly: false, cur: 0, visible: true });
+          });
+
+          if (items.length > 0) {
+            if ("IntersectionObserver" in window) {
+              var pObs = new IntersectionObserver(
+                function (entries) {
+                  entries.forEach(function (entry) {
+                    for (var i = 0; i < items.length; i++) {
+                      if (items[i].el === entry.target) {
+                        items[i].visible = entry.isIntersecting;
+                        break;
+                      }
+                    }
+                  });
+                },
+                { rootMargin: "160px 0px 160px 0px" }
+              );
+              items.forEach(function (it) {
+                if (it.kind === "vp" || it.kind === "x") pObs.observe(it.el);
+              });
+            } else {
+              items.forEach(function (it) { it.visible = true; });
+            }
+
+            var pRaf = 0;
+            var tickParallax = function () {
+              pRaf = 0;
+              var sy = window.scrollY || 0;
+              var vh = window.innerHeight || 800;
+              var isMobile = window.innerWidth < 768;
+              var damp = isMobile ? 0.45 : 1;
+              var needsMore = false;
+
+              for (var i = 0; i < items.length; i++) {
+                var it = items[i];
+                if (!it.visible && it.kind !== "bg" && it.kind !== "hero") continue;
+
+                var target = 0;
+                if (it.desktopOnly && isMobile) {
+                  target = 0;
+                } else if (it.kind === "bg") {
+                  target = Math.max(-220, Math.min(220, sy * it.speed * damp));
+                } else if (it.kind === "hero") {
+                  var heroProgress = Math.max(0, Math.min(1, sy / Math.max(420, vh * 0.78)));
+                  target = heroProgress * it.speed * damp;
+                } else if (it.kind === "vp") {
+                  var rect = it.el.getBoundingClientRect();
+                  var centerOffset = (rect.top + rect.height * 0.5 - vh * 0.5) / (vh * 0.65);
+                  var clamped = Math.max(-1, Math.min(1, centerOffset));
+                  target = clamped * it.speed * damp;
+                } else if (it.kind === "x") {
+                  var xRect = it.el.getBoundingClientRect();
+                  var xProgress = (vh - xRect.top) / (vh + xRect.height);
+                  var xClamped = Math.max(-0.2, Math.min(1.2, xProgress)) - 0.5;
+                  target = xClamped * it.speed * damp;
+                }
+
+                var diff = target - it.cur;
+                if (Math.abs(diff) > 0.06) {
+                  it.cur += diff * 0.12;
+                  needsMore = true;
+                } else {
+                  it.cur = target;
+                }
+
+                if (it.kind === "x") {
+                  it.el.style.setProperty("--px", it.cur.toFixed(2) + "px");
+                } else {
+                  it.el.style.setProperty("--py", it.cur.toFixed(2) + "px");
+                }
+              }
+
+              if (needsMore) {
+                pRaf = requestAnimationFrame(tickParallax);
+              }
+            };
+
+            var scheduleParallax = function () {
+              if (!pRaf) {
+                pRaf = requestAnimationFrame(tickParallax);
+              }
+            };
+
+            window.addEventListener("scroll", scheduleParallax, { passive: true });
+            window.addEventListener("resize", scheduleParallax, { passive: true });
+            scheduleParallax();
           }
         }
       })();

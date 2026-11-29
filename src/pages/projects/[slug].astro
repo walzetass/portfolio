@@ -185,12 +185,14 @@ const hasStructuredCaseStudy = Boolean(problemHtml || solutionHtml || impactHtml
         data-lightbox-alt={title}
         class="group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-border bg-surface"
       >
-        <img
-          src={project.cover_url}
-          alt={title}
-          decoding="async"
-          class="max-h-[560px] w-full bg-background object-contain p-2 transition-transform duration-300 group-hover:scale-[1.01]"
-        />
+        <div data-parallax="14" class="w-full scale-[1.03]">
+          <img
+            src={project.cover_url}
+            alt={title}
+            decoding="async"
+            class="max-h-[560px] w-full bg-background object-contain p-2 transition-transform duration-300 group-hover:scale-[1.01]"
+          />
+        </div>
         <span class="pointer-events-none absolute bottom-3 right-3 rounded-lg border border-border/80 bg-background/85 px-2.5 py-1 font-mono text-[11px] text-foreground backdrop-blur-sm opacity-90 transition-opacity group-hover:opacity-100">
           {isId ? "Perbesar ↗" : "Inspect ↗"}
         </span>

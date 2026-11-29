@@ -346,3 +346,31 @@ html.venom-transitioning::view-transition-new(root) {
     transition: none !important;
   }
 }
+
+/* Smooth GPU Parallax Scrolling (uses independent CSS `translate` so it never conflicts with `transform`) */
+[data-parallax],
+[data-parallax-hero],
+[data-parallax-bg],
+[data-parallax-x] {
+  translate: var(--px, 0px) var(--py, 0px) 0;
+  will-change: translate;
+}
+
+.parallax-dot-grid {
+  background-image: radial-gradient(circle, rgba(115, 115, 115, 0.22) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.dark .parallax-dot-grid {
+  background-image: radial-gradient(circle, rgba(245, 245, 240, 0.1) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-parallax],
+  [data-parallax-hero],
+  [data-parallax-bg],
+  [data-parallax-x] {
+    translate: none !important;
+    will-change: auto;
+  }
+}
