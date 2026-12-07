@@ -10,6 +10,7 @@ import {
   getPublicProfile,
   getPublicSiteSettings,
   getPublicSocialLinks,
+  getPublishedCertificates,
   getPublishedExperiences,
   getPublishedSkills,
 } from "@/lib/queries/public";
@@ -17,6 +18,7 @@ import { publicDictionary } from "@/lib/i18n/dictionaries";
 import { getLocalizedField } from "@/lib/utils";
 
 const locale = getPublicLocale(Astro.cookies);
+const isId = locale === "id";
 const t = publicDictionary[locale].home;
 
 const [
@@ -27,6 +29,7 @@ const [
   featuredGames,
   skills,
   experiences,
+  certificates,
 ] = await Promise.all([
   getPublicSiteSettings(Astro.cookies, Astro.request),
   getPublicSocialLinks(Astro.cookies, Astro.request),
@@ -35,6 +38,7 @@ const [
   getFeaturedGames(Astro.cookies, Astro.request, 3),
   getPublishedSkills(Astro.cookies, Astro.request),
   getPublishedExperiences(Astro.cookies, Astro.request, 3),
+  getPublishedCertificates(Astro.cookies, Astro.request),
 ]);
 
 const fullName = profile?.full_name ?? "M. Ihwal Maulana";
@@ -42,6 +46,7 @@ const professionalTitle = profile
   ? getLocalizedField(profile, "professional_title", locale)
   : "Software Engineer & Interactive Systems Developer";
 const shortBio = profile ? getLocalizedField(profile, "short_bio", locale) : "";
+const educationSummary = profile ? getLocalizedField(profile, "education_summary", locale) : "";
 const availability = profile
   ? getLocalizedField(profile, "availability_status", locale)
   : "Available";
@@ -50,6 +55,7 @@ const heroPortraitAnon = "/images/ihwal-portrait-anon.png";
 
 const tickerItems = Array.from(
   new Set([
+    "WALZETASS",
     fullName.toUpperCase(),
     professionalTitle.toUpperCase(),
     ...featuredProjects.map((p) => getLocalizedField(p, "title", locale).toUpperCase()),
@@ -118,9 +124,14 @@ const capabilityGroups = [
         </div>
 
         <div class="space-y-3">
-          <p class="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground sm:text-sm">
-            {locale === "id" ? "Halo, saya" : "Hello, I am"}
-          </p>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <p class="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground sm:text-sm">
+              {isId ? "Halo, saya" : "Hello, I am"}
+            </p>
+            <span class="rounded-md border border-accent/40 bg-accent/10 px-2 py-0.5 font-mono text-xs font-medium text-accent">
+              @WalZetass
+            </span>
+          </div>
           <h1 class="min-h-[1.2em] text-3xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem] lg:leading-[1.1]">
             <span id="hero-typewriter" data-text={fullName}>{fullName}</span><span
               id="hero-typewriter-cursor"
@@ -222,11 +233,106 @@ const capabilityGroups = [
       </div>
     </div>
 
+    <!-- 1b. About Overview -->
+    <section id="about-section" data-nav-section="/about" class="space-y-8 scroll-mt-24">
+      <div data-reveal>
+        <SectionHeading
+          index="01 / ABOUT"
+          title={isId ? "Tentang WalZetass" : "About WalZetass"}
+          actionHref="/about"
+          actionLabel={isId ? "Profil lengkap" : "Full profile"}
+        />
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-12">
+        <div
+          data-reveal
+          class="flex flex-col justify-between gap-5 rounded-xl border border-border bg-surface p-6 sm:p-7 lg:col-span-7"
+        >
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground">
+              <span class="font-semibold text-foreground">{fullName}</span>
+              <span class="text-border">·</span>
+              <span class="text-accent">@WalZetass</span>
+            </div>
+            <p class="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              {shortBio || professionalTitle}
+            </p>
+            {educationSummary ? (
+              <p class="border-t border-border/70 pt-3 font-mono text-xs text-muted-foreground">
+                {educationSummary}
+              </p>
+            ) : null}
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <a
+              href="/about"
+              class="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-foreground underline decoration-accent decoration-2 underline-offset-4 transition-colors hover:text-accent"
+            >
+              <span>{isId ? "Baca selengkapnya" : "Read full story"}</span>
+              <span>↗</span>
+            </a>
+          </div>
+        </div>
+
+        <div data-reveal data-delay="80" class="grid grid-cols-2 gap-3 lg:col-span-5">
+          <a
+            href="/projects"
+            class="group flex flex-col justify-between rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/60"
+          >
+            <span class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+              {isId ? "Proyek" : "Projects"}
+            </span>
+            <div class="mt-3 flex items-baseline justify-between">
+              <span class="text-2xl font-semibold text-foreground">{featuredProjects.length}+</span>
+              <span class="font-mono text-xs text-muted-foreground transition-colors group-hover:text-accent">↗</span>
+            </div>
+          </a>
+          <a
+            href="/skills"
+            class="group flex flex-col justify-between rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/60"
+          >
+            <span class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+              {isId ? "Keahlian" : "Skills"}
+            </span>
+            <div class="mt-3 flex items-baseline justify-between">
+              <span class="text-2xl font-semibold text-foreground">{skills.length}</span>
+              <span class="font-mono text-xs text-muted-foreground transition-colors group-hover:text-accent">↗</span>
+            </div>
+          </a>
+          <a
+            href="/experience"
+            class="group flex flex-col justify-between rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/60"
+          >
+            <span class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+              {isId ? "Pengalaman" : "Experience"}
+            </span>
+            <div class="mt-3 flex items-baseline justify-between">
+              <span class="text-2xl font-semibold text-foreground">{experiences.length}+</span>
+              <span class="font-mono text-xs text-muted-foreground transition-colors group-hover:text-accent">↗</span>
+            </div>
+          </a>
+          <a
+            href="/certificates"
+            class="group flex flex-col justify-between rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/60"
+          >
+            <span class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+              {isId ? "Sertifikat" : "Certificates"}
+            </span>
+            <div class="mt-3 flex items-baseline justify-between">
+              <span class="text-2xl font-semibold text-foreground">{certificates.length}</span>
+              <span class="font-mono text-xs text-muted-foreground transition-colors group-hover:text-accent">↗</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
     <!-- 2. Featured Projects -->
     <section id="projects-section" data-nav-section="/projects" class="space-y-8 scroll-mt-24">
       <div data-reveal>
         <SectionHeading
-          index="01 / WORK"
+          index="02 / WORK"
           title={t.featuredProjects}
           actionHref="/projects"
           actionLabel={t.viewAll}
@@ -263,7 +369,7 @@ const capabilityGroups = [
         <section id="games-section" data-nav-section="/games" class="space-y-8 scroll-mt-24">
           <div data-reveal>
             <SectionHeading
-              index="02 / GAMES LAB"
+              index="03 / GAMES LAB"
               title={t.featuredGames}
               actionHref="/games"
               actionLabel={t.viewAll}
@@ -301,10 +407,10 @@ const capabilityGroups = [
     <section id="skills-section" data-nav-section="/skills" class="space-y-8 scroll-mt-24">
       <div data-reveal>
         <SectionHeading
-          index="03 / CAPABILITIES"
+          index="04 / CAPABILITIES"
           title={t.skillsOverview}
           actionHref="/skills"
-          actionLabel={t.viewAll}
+          actionLabel={isId ? "Buka Tata Surya 3D" : "Explore 3D Solar System"}
         />
       </div>
       {
@@ -350,7 +456,7 @@ const capabilityGroups = [
     <section id="experience-section" data-nav-section="/experience" class="space-y-8 scroll-mt-24">
       <div data-reveal>
         <SectionHeading
-          index="04 / EXPERIENCE"
+          index="05 / EXPERIENCE"
           title={t.experienceHighlight}
           actionHref="/experience"
           actionLabel={t.viewAll}
@@ -408,7 +514,74 @@ const capabilityGroups = [
       }
     </section>
 
-    <!-- 6. Contact CTA -->
+    <!-- 6. Certificates Highlight -->
+    {
+      certificates.length > 0 ? (
+        <section id="certificates-section" data-nav-section="/certificates" class="space-y-8 scroll-mt-24">
+          <div data-reveal>
+            <SectionHeading
+              index="06 / CERTIFICATES"
+              title={isId ? "Sertifikat & Pencapaian" : "Certificates & Credentials"}
+              actionHref="/certificates"
+              actionLabel={t.viewAll}
+            />
+          </div>
+          <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {certificates.slice(0, 6).map((cert, idx) => {
+              const certTitle = getLocalizedField(cert, "title", locale);
+              return (
+                <article
+                  data-reveal
+                  data-delay={String((idx % 3) * 70)}
+                  class="group flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-200 hover:border-foreground/30"
+                >
+                  {cert.file_url ? (
+                    <button
+                      type="button"
+                      data-lightbox-src={cert.file_url}
+                      data-lightbox-alt={certTitle}
+                      class="block aspect-[16/10] w-full cursor-zoom-in overflow-hidden border-b border-border bg-background"
+                    >
+                      <img
+                        src={cert.file_url}
+                        alt={certTitle}
+                        loading="lazy"
+                        decoding="async"
+                        class="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    </button>
+                  ) : null}
+                  <div class="flex flex-1 flex-col justify-between gap-3 p-5">
+                    <div class="space-y-1.5">
+                      <div class="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+                        <span class="truncate">{cert.issuer}</span>
+                        <span class="shrink-0">{cert.issue_date}</span>
+                      </div>
+                      <h3 class="text-sm font-semibold leading-snug text-foreground">
+                        {certTitle}
+                      </h3>
+                    </div>
+                    {cert.credential_url ? (
+                      <a
+                        href={cert.credential_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 font-mono text-xs text-accent hover:underline"
+                      >
+                        <span>{isId ? "Verifikasi Kredensial" : "Verify Credential"}</span>
+                        <span>↗</span>
+                      </a>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null
+    }
+
+    <!-- 7. Contact CTA -->
     <section
       id="contact-section"
       data-nav-section="/contact"
