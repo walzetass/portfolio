@@ -14,7 +14,7 @@ import type {
   Technology,
 } from "@/types/database";
 
-const DEFAULT_SETTINGS: GeneralSiteSettings = {
+export const DEFAULT_SITE_SETTINGS: GeneralSiteSettings = {
   site_name: "M. Ihwal Maulana",
   default_seo_title: "M. Ihwal Maulana — Software Engineer & Interactive Systems Developer",
   default_seo_description:
@@ -28,9 +28,19 @@ const DEFAULT_SETTINGS: GeneralSiteSettings = {
     games: true,
     experience: true,
     certificates: true,
+    blog: true,
     contact: true,
   },
 };
+
+function logQueryError(scope: string, error: { message?: string; code?: string; details?: string } | null) {
+  if (!error) return;
+  console.error(`[supabase:public] ${scope} failed:`, {
+    code: error.code,
+    message: error.message,
+    details: error.details,
+  });
+}
 
 export function getPublicLocale(cookies: AstroCookies): Locale {
   const val = cookies.get("NEXT_LOCALE")?.value;
@@ -42,7 +52,8 @@ export async function getPublicProfile(
   request: Request
 ): Promise<Profile | null> {
   const supabase = createServerSupabase(cookies, request);
-  const { data } = await supabase.from("profiles").select("*").limit(1).maybeSingle();
+  const { data, error } = await supabase.from("profiles").select("*").limit(1).maybeSingle();
+  logQueryError("getPublicProfile", error);
   if (!data) return null;
   const profile = data as Profile;
   if (!profile.email_public) {
@@ -56,19 +67,20 @@ export async function getPublicSiteSettings(
   request: Request
 ): Promise<GeneralSiteSettings> {
   const supabase = createServerSupabase(cookies, request);
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("site_settings")
     .select("setting_value")
     .eq("setting_key", "general")
     .eq("is_public", true)
     .maybeSingle();
+  logQueryError("getPublicSiteSettings", error);
 
-  if (!data?.setting_value) return DEFAULT_SETTINGS;
+  if (!data?.setting_value) return DEFAULT_SITE_SETTINGS;
   return {
-    ...DEFAULT_SETTINGS,
+    ...DEFAULT_SITE_SETTINGS,
     ...(data.setting_value as Partial<GeneralSiteSettings>),
     nav_visibility: {
-      ...DEFAULT_SETTINGS.nav_visibility,
+      ...DEFAULT_SITE_SETTINGS.nav_visibility,
       ...((data.setting_value as Partial<GeneralSiteSettings>).nav_visibility ?? {}),
     },
   };
@@ -79,11 +91,12 @@ export async function getPublicSocialLinks(
   request: Request
 ): Promise<SocialLink[]> {
   const supabase = createServerSupabase(cookies, request);
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("social_links")
     .select("*")
     .eq("is_visible", true)
     .order("sort_order", { ascending: true });
+  logQueryError("getPublicSocialLinks", error);
   return (data as SocialLink[] | null) ?? [];
 }
 
@@ -102,7 +115,7 @@ export async function getFeaturedProjects(
   limit = 4
 ): Promise<ProjectWithRelations[]> {
   const supabase = createServerSupabase(cookies, request);
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("projects")
     .select(`*, project_images (*), project_technologies (technology:technologies (*))`)
     .eq("publication_status", "published")
@@ -110,6 +123,7 @@ export async function getFeaturedProjects(
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false })
     .limit(limit);
+  logQueryError("getFeaturedProjects", error);
   return mapProjects(data);
 }
 
@@ -137,9 +151,10 @@ export async function getPublishedProjects(
     );
   }
 
-  const { data, count } = await query
+  const { data, count, error } = await query
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
+  logQueryError("getPublishedProjects", error);
 
   let mapped = mapProjects(data);
   if (technology && technology !== "all") {
@@ -243,12 +258,13 @@ export async function getPublishedSkills(
   request: Request
 ): Promise<Skill[]> {
   const supabase = createServerSupabase(cookies, request);
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("skills")
     .select("*")
     .eq("is_published", true)
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
+  logQueryError("getPublishedSkills", error);
   return (data as Skill[] | null) ?? [];
 }
 
@@ -265,7 +281,8 @@ export async function getPublishedExperiences(
     .order("sort_order", { ascending: true })
     .order("start_date", { ascending: false });
   if (limit) query = query.limit(limit);
-  const { data } = await query;
+  const { data, error } = await query;
+  logQueryError("getPublishedExperiences", error);
   return (data as Experience[] | null) ?? [];
 }
 
@@ -283,9 +300,10 @@ export async function getPublishedCertificates(
     const q = search.trim();
     query = query.or(`title.ilike.%${q}%,issuer.ilike.%${q}%,title_id.ilike.%${q}%`);
   }
-  const { data } = await query
+  const { data, error } = await query
     .order("sort_order", { ascending: true })
     .order("issue_date", { ascending: false });
+  logQueryError("getPublishedCertificates", error);
   return (data as Certificate[] | null) ?? [];
 }
 

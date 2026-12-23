@@ -42,6 +42,7 @@ const links = ([
   { href: "/games", label: tNav.games, visible: settings.nav_visibility.games, icon: "gamepad" },
   { href: "/experience", label: tNav.experience, visible: settings.nav_visibility.experience, icon: "briefcase" },
   { href: "/certificates", label: tNav.certificates, visible: settings.nav_visibility.certificates, icon: "award" },
+  { href: "/blog", label: tNav.blog, visible: settings.nav_visibility.blog ?? true, icon: "book-open" },
   { href: "/contact", label: tNav.contact, visible: settings.nav_visibility.contact, icon: "mail" },
 ] as const).filter((l) => l.visible);
 
@@ -65,6 +66,12 @@ const waHref = waNumber
     <title>{pageTitle}</title>
     <link rel="icon" href={settings.favicon_url || "/favicon.svg"} />
     <link rel="canonical" href={`${siteOrigin.replace(/\/+$/, "")}${pathname}`} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${settings.site_name} — Engineering Notes`}
+      href={`${siteOrigin.replace(/\/+$/, "")}/rss.xml`}
+    />
     <meta
       name="google-site-verification"
       content="y_UOKG3r94WE6QoRmnr2U2hBD3jSy2Byn38Y4IDr7_g"
@@ -322,7 +329,12 @@ const waHref = waNumber
         >
           ✕
         </button>
-        <img id="lightbox-img" src="" alt="" class="max-h-[82vh] w-auto rounded object-contain" />
+        <img
+          id="lightbox-img"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
+          alt=""
+          class="max-h-[82vh] w-auto rounded object-contain"
+        />
       </div>
     </div>
 

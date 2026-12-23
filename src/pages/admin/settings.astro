@@ -27,9 +27,11 @@ function normalizeWhatsappNumber(raw: string): string {
 if (Astro.request.method === "POST") {
   const formData = await Astro.request.formData();
   const rawFavicon = String(formData.get("favicon_url") ?? "").trim();
+  const rawResume = String(formData.get("resume_url") ?? "").trim();
   const payload: GeneralSiteSettings = {
     site_name: String(formData.get("site_name") ?? "M. Ihwal Maulana").trim(),
     favicon_url: rawFavicon || null,
+    resume_url: rawResume || null,
     default_seo_title: String(formData.get("default_seo_title") ?? "").trim(),
     default_seo_description: String(formData.get("default_seo_description") ?? "").trim(),
     default_theme: (formData.get("default_theme")?.toString() as "light" | "dark" | "system") || "system",
@@ -44,6 +46,7 @@ if (Astro.request.method === "POST") {
       games: formData.get("nav_games") === "true",
       experience: formData.get("nav_experience") === "true",
       certificates: formData.get("nav_certificates") === "true",
+      blog: formData.get("nav_blog") === "true",
       contact: formData.get("nav_contact") === "true",
     },
   };
@@ -76,8 +79,20 @@ const settings = (await getAdminSiteSettings()) ?? {
     games: true,
     experience: true,
     certificates: true,
+    blog: true,
     contact: true,
   },
+};
+
+const navVisibility = {
+  about: settings.nav_visibility.about ?? true,
+  skills: settings.nav_visibility.skills ?? true,
+  projects: settings.nav_visibility.projects ?? true,
+  games: settings.nav_visibility.games ?? true,
+  experience: settings.nav_visibility.experience ?? true,
+  certificates: settings.nav_visibility.certificates ?? true,
+  blog: settings.nav_visibility.blog ?? true,
+  contact: settings.nav_visibility.contact ?? true,
 };
 
 const currentAccent = normalizeHexColor(settings.accent_color);
@@ -289,12 +304,50 @@ const currentAccent = normalizeHexColor(settings.accent_color);
         <p id="favicon-upload-status" class="font-mono text-[11px] text-[var(--text-secondary)]"></p>
       </div>
 
+      <div class="space-y-3 border-t border-[var(--border)] pt-5">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+            CV / Resume (PDF)
+          </p>
+          <p class="mt-1 text-xs text-[var(--text-secondary)]">
+            Upload file CV/Resume (PDF, maks 10MB) atau tempel URL langsung untuk menampilkan tombol <strong>Download CV</strong> di Beranda dan halaman Tentang. Kosongkan untuk menyembunyikan.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <input
+            id="resume_url"
+            name="resume_url"
+            type="text"
+            placeholder="https://.../resume.pdf"
+            value={settings.resume_url ?? ""}
+            class="flex-1 min-w-[200px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+          />
+          <label class="cursor-pointer border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs uppercase tracking-wider hover:border-[var(--accent)]">
+            Upload PDF
+            <input
+              id="resume-upload-input"
+              type="file"
+              accept="application/pdf"
+              class="hidden"
+            />
+          </label>
+          <button
+            id="resume-clear-btn"
+            type="button"
+            class="border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            Hapus
+          </button>
+        </div>
+        <p id="resume-upload-status" class="font-mono text-[11px] text-[var(--text-secondary)]"></p>
+      </div>
+
       <div>
         <p class="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-2">
           Visibilitas Navigasi Publik
         </p>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-          {Object.entries(settings.nav_visibility).map(([key, enabled]) => (
+          {Object.entries(navVisibility).map(([key, enabled]) => (
             <label class="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" name={`nav_${key}`} value="true" checked={enabled} class="h-4 w-4 accent-[var(--accent)]" />
               <span class="capitalize">{key}</span>
@@ -385,6 +438,43 @@ const currentAccent = normalizeHexColor(settings.accent_color);
           }
         } catch {
           if (favStatus) favStatus.textContent = "Gagal terhubung ke server.";
+        }
+      });
+    }
+
+    var resumeInput = document.getElementById("resume_url");
+    var resumeFile = document.getElementById("resume-upload-input");
+    var resumeClear = document.getElementById("resume-clear-btn");
+    var resumeStatus = document.getElementById("resume-upload-status");
+
+    if (resumeClear && resumeInput) {
+      resumeClear.addEventListener("click", function () {
+        resumeInput.value = "";
+        if (resumeStatus) resumeStatus.textContent = "URL CV dikosongkan (klik Simpan Pengaturan untuk menerapkan).";
+      });
+    }
+    if (resumeFile && resumeInput) {
+      resumeFile.addEventListener("change", async function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (resumeStatus) resumeStatus.textContent = "Mengunggah CV PDF...";
+        var fd = new FormData();
+        fd.append("file", file);
+        fd.append("bucket", "certificates");
+        fd.append("folder", "resume");
+        try {
+          var res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+          var data = await res.json();
+          if (!res.ok) {
+            if (resumeStatus) resumeStatus.textContent = "Gagal: " + (data.error || "Upload error");
+            return;
+          }
+          if (data.public_url) {
+            resumeInput.value = data.public_url;
+            if (resumeStatus) resumeStatus.textContent = "CV PDF berhasil diunggah! Klik Simpan Pengaturan untuk menyimpan.";
+          }
+        } catch {
+          if (resumeStatus) resumeStatus.textContent = "Gagal terhubung ke server.";
         }
       });
     }

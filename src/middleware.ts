@@ -93,7 +93,46 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const response = await next();
 
-  // 3. Baseline Security Headers
+  // 3. Smart CDN caching for public GET pages vs strict no-store for admin/API
+  const isPrivateRoute = pathname.startsWith("/admin") || pathname.startsWith("/api");
+  if (isPrivateRoute) {
+    if (!response.headers.has("Cache-Control")) {
+      response.headers.set("Cache-Control", "no-store");
+    }
+  } else if (
+    method === "GET" &&
+    response.status === 200 &&
+    !response.headers.has("Cache-Control") &&
+    !response.headers.has("Set-Cookie")
+  ) {
+    response.headers.set(
+      "Cache-Control",
+      "public, s-maxage=60, stale-while-revalidate=300"
+    );
+    const existingVary = response.headers.get("Vary");
+    if (!existingVary) {
+      response.headers.set("Vary", "Cookie");
+    } else if (!existingVary.toLowerCase().includes("cookie")) {
+      response.headers.set("Vary", `${existingVary}, Cookie`);
+    }
+  }
+
+  // 4. Baseline Security Headers & Content Security Policy
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' https://*.supabase.co https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+    "frame-src 'self' https://itch.io https://*.itch.io https://*.hwcdn.net https://play.unity.com https://codepen.io",
+    "frame-ancestors 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join("; ");
+
+  response.headers.set("Content-Security-Policy", csp);
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "SAMEORIGIN");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");

@@ -1,0 +1,156 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import Icon from "@/components/astro/Icon.astro";
+import { getAllBlogPosts, getBlogField } from "@/lib/blog";
+import {
+  getPublicLocale,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+} from "@/lib/queries/public";
+
+const locale = getPublicLocale(Astro.cookies);
+const isId = locale === "id";
+const selectedTag = Astro.url.searchParams.get("tag")?.trim() || "all";
+
+const [settings, socialLinks] = await Promise.all([
+  getPublicSiteSettings(Astro.cookies, Astro.request),
+  getPublicSocialLinks(Astro.cookies, Astro.request),
+]);
+
+const allPosts = getAllBlogPosts();
+const allTags = Array.from(new Set(allPosts.flatMap((p) => p.tags))).sort();
+const posts =
+  selectedTag === "all"
+    ? allPosts
+    : allPosts.filter((p) => p.tags.some((t) => t.toLowerCase() === selectedTag.toLowerCase()));
+---
+
+<PublicLayout
+  title={isId ? "Catatan Engineering" : "Engineering Notes"}
+  description={
+    isId
+      ? "Catatan teknis seputar arsitektur web, keamanan database, performa SSR, dan pengembangan interaktif."
+      : "Technical notes on web architecture, database security, SSR performance, and interactive engineering."
+  }
+  settings={settings}
+  socialLinks={socialLinks}
+  locale={locale}
+>
+  <div class="space-y-10">
+    <Breadcrumbs
+      items={[
+        { label: isId ? "Beranda" : "Home", href: "/" },
+        { label: isId ? "Artikel" : "Notes" },
+      ]}
+    />
+
+    <header class="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div class="space-y-2">
+        <span class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          {isId ? "CATATAN TEKNIS" : "ENGINEERING NOTES"}
+        </span>
+        <h1 class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          {isId ? "Artikel & Arsitektur" : "Writing & Architecture"}
+        </h1>
+        <p class="max-w-2xl text-sm text-muted-foreground">
+          {
+            isId
+              ? "Pembahasan singkat tentang keputusan teknis, optimasi performa, dan keamanan sistem yang saya bangun."
+              : "Concise notes on system architecture, performance tuning, and security practices from real builds."
+          }
+        </p>
+      </div>
+
+      <a
+        href="/rss.xml"
+        class="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-lg border border-border bg-surface px-3.5 font-mono text-xs text-foreground transition hover:border-accent/60 hover:text-accent sm:self-auto"
+      >
+        <Icon name="rss" class="h-3.5 w-3.5 text-accent" />
+        <span>RSS Feed</span>
+      </a>
+    </header>
+
+    <!-- Tag Filter -->
+    <div class="flex flex-wrap items-center gap-2">
+      <a
+        href="/blog"
+        class:list={[
+          "rounded-lg border px-3 py-1.5 font-mono text-xs transition",
+          selectedTag === "all"
+            ? "border-accent bg-accent/15 text-foreground font-semibold"
+            : "border-border bg-surface text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+        ]}
+      >
+        {isId ? "Semua" : "All"} ({allPosts.length})
+      </a>
+      {allTags.map((tag) => {
+        const active = selectedTag.toLowerCase() === tag.toLowerCase();
+        return (
+          <a
+            href={`/blog?tag=${encodeURIComponent(tag)}`}
+            class:list={[
+              "rounded-lg border px-3 py-1.5 font-mono text-xs transition",
+              active
+                ? "border-accent bg-accent/15 text-foreground font-semibold"
+                : "border-border bg-surface text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+            ]}
+          >
+            {tag}
+          </a>
+        );
+      })}
+    </div>
+
+    <!-- Post List -->
+    {posts.length > 0 ? (
+      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {posts.map((post) => {
+          const title = getBlogField(post, "title", locale);
+          const excerpt = getBlogField(post, "excerpt", locale);
+          return (
+            <article class="group flex flex-col justify-between rounded-2xl border border-border bg-surface/70 p-6 transition hover:-translate-y-1 hover:border-foreground/35">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+                  <time datetime={post.publishedAt}>{post.publishedAt}</time>
+                  <span>
+                    {post.readingTimeMinutes} {isId ? "mnt baca" : "min read"}
+                  </span>
+                </div>
+
+                <h2 class="text-lg font-semibold leading-snug tracking-tight text-foreground group-hover:text-accent transition-colors">
+                  <a href={`/blog/${post.slug}`} class="focus:outline-none">
+                    {title}
+                  </a>
+                </h2>
+
+                <p class="text-sm leading-relaxed text-muted-foreground">{excerpt}</p>
+              </div>
+
+              <div class="mt-5 space-y-4 border-t border-border/70 pt-4">
+                <div class="flex flex-wrap gap-1.5">
+                  {post.tags.map((tag) => (
+                    <span class="rounded-md border border-border bg-background/70 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                <a
+                  href={`/blog/${post.slug}`}
+                  class="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-foreground underline decoration-accent decoration-2 underline-offset-4 transition hover:text-accent"
+                >
+                  <span>{isId ? "Baca catatan" : "Read note"}</span>
+                  <span>→</span>
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    ) : (
+      <div class="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted-foreground">
+        {isId ? "Tidak ada artikel untuk tag ini." : "No notes found for this tag."}
+      </div>
+    )}
+  </div>
+</PublicLayout>

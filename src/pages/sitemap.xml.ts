@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { getAllBlogPosts } from "@/lib/blog";
 import { getEnv } from "@/lib/env";
 
 function resolveBaseUrl(request: Request, url: URL): string {
@@ -34,10 +35,14 @@ export const GET: APIRoute = async ({ cookies, request, url }) => {
     "/games",
     "/experience",
     "/certificates",
+    "/blog",
     "/contact",
   ];
 
-  const urls = [...staticPaths.map((p) => `${baseUrl}${p}`)];
+  const urls = [
+    ...staticPaths.map((p) => `${baseUrl}${p}`),
+    ...getAllBlogPosts().map((post) => `${baseUrl}/blog/${post.slug}`),
+  ];
 
   try {
     const supabase = createServerSupabase(cookies, request);

@@ -1,0 +1,55 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Icon from "@/components/astro/Icon.astro";
+import { DEFAULT_SITE_SETTINGS, getPublicLocale } from "@/lib/queries/public";
+
+Astro.response.status = 500;
+
+const locale = getPublicLocale(Astro.cookies);
+const isId = locale === "id";
+---
+
+<PublicLayout
+  title={isId ? "500 — Gangguan Server" : "500 — Server Error"}
+  description={
+    isId
+      ? "Terjadi gangguan sementara pada server. Silakan coba lagi beberapa saat lagi."
+      : "An unexpected server error occurred. Please try again shortly."
+  }
+  settings={DEFAULT_SITE_SETTINGS}
+  socialLinks={[]}
+  locale={locale}
+>
+  <section class="mx-auto flex max-w-2xl flex-col items-center justify-center py-16 text-center sm:py-24">
+    <div class="rounded-full border border-red-500/40 bg-red-500/10 px-3.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-red-500">
+      ERROR 500
+    </div>
+    <h1 class="mt-5 text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
+      {isId ? "Terjadi gangguan sementara" : "Something went wrong"}
+    </h1>
+    <p class="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+      {
+        isId
+          ? "Server sedang mengalami kendala saat memproses permintaan Anda. Silakan muat ulang halaman atau kembali ke beranda."
+          : "The server ran into a temporary issue while processing your request. Please reload the page or return home."
+      }
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <a
+        href="/"
+        class="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground transition hover:-translate-y-0.5 hover:opacity-95"
+      >
+        <Icon name="home" class="h-3.5 w-3.5" />
+        <span>{isId ? "Kembali ke Beranda" : "Back to Home"}</span>
+      </a>
+      <button
+        type="button"
+        onclick="window.location.reload()"
+        class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-5 font-mono text-xs font-medium uppercase tracking-wider text-foreground transition hover:border-foreground/40"
+      >
+        <span>{isId ? "Muat Ulang" : "Reload Page"}</span>
+      </button>
+    </div>
+  </section>
+</PublicLayout>

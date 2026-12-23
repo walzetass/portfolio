@@ -48,7 +48,7 @@ const education = profile ? getLocalizedField(profile, "education_summary", loca
 const availability = profile
   ? getLocalizedField(profile, "availability_status", locale)
   : "Available";
-const portrait = profile?.avatar_url || "/images/ihwal-portrait.png";
+const portrait = profile?.avatar_url || "/images/ihwal-portrait.webp";
 
 const stats = [
   {
@@ -151,6 +151,17 @@ const recentExperiences = experiences.slice(0, 3);
               <Icon name="folder" class="h-4 w-4" />
               <span>{isId ? "Lihat Proyek" : "View Projects"}</span>
             </a>
+            {settings.resume_url ? (
+              <a
+                href={settings.resume_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 rounded-lg border border-border bg-background/80 px-4 py-2.5 text-sm font-medium text-foreground transition hover:border-accent/60 hover:text-accent"
+              >
+                <Icon name="download" class="h-4 w-4 text-accent" />
+                <span>{isId ? "Unduh CV (PDF)" : "Download CV (PDF)"}</span>
+              </a>
+            ) : null}
             {profile?.contact_email ? (
               <a
                 href={`mailto:${profile.contact_email}`}
@@ -174,6 +185,9 @@ const recentExperiences = experiences.slice(0, 3);
                 <img
                   src={portrait}
                   alt={fullName}
+                  width="960"
+                  height="1440"
+                  decoding="async"
                   class="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.03]"
                 />
                 <div

@@ -50,8 +50,8 @@ const educationSummary = profile ? getLocalizedField(profile, "education_summary
 const availability = profile
   ? getLocalizedField(profile, "availability_status", locale)
   : "Available";
-const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.png";
-const heroPortraitAnon = "/images/ihwal-portrait-anon.png";
+const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.webp";
+const heroPortraitAnon = "/images/ihwal-portrait-anon.webp";
 
 const tickerItems = Array.from(
   new Set([
@@ -152,6 +152,17 @@ const capabilityGroups = [
             <Icon name="mail" class="h-3.5 w-3.5 opacity-80" />
             <span>{t.getInTouch}</span>
           </a>
+          {settings.resume_url ? (
+            <a
+              href={settings.resume_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-background/80 px-4 font-mono text-xs font-medium uppercase tracking-wider text-foreground transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:text-accent"
+            >
+              <Icon name="download" class="h-3.5 w-3.5 text-accent" />
+              <span>{t.downloadCv}</span>
+            </a>
+          ) : null}
         </div>
 
         {socialLinks.length > 0 ? (
@@ -179,6 +190,8 @@ const capabilityGroups = [
           <img
             src={heroPortrait}
             alt={fullName}
+            width="960"
+            height="1440"
             fetchpriority="high"
             decoding="async"
             class="aspect-[4/5] w-full object-contain object-bottom"
@@ -187,6 +200,8 @@ const capabilityGroups = [
             id="hero-portrait-spotlight"
             src={heroPortraitAnon}
             alt=""
+            width="960"
+            height="1440"
             aria-hidden="true"
             loading="lazy"
             decoding="async"

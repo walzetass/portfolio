@@ -209,6 +209,7 @@ export interface GeneralSiteSettings {
   site_name: string;
   logo_url?: string | null;
   favicon_url?: string | null;
+  resume_url?: string | null;
   default_seo_title: string;
   default_seo_description: string;
   og_image_url?: string | null;
@@ -224,6 +225,7 @@ export interface GeneralSiteSettings {
     games: boolean;
     experience: boolean;
     certificates: boolean;
+    blog?: boolean;
     contact: boolean;
   };
 }

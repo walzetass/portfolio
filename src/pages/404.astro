@@ -1,0 +1,83 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import Icon from "@/components/astro/Icon.astro";
+import {
+  DEFAULT_SITE_SETTINGS,
+  getPublicLocale,
+  getPublicSiteSettings,
+  getPublicSocialLinks,
+} from "@/lib/queries/public";
+import type { GeneralSiteSettings, SocialLink } from "@/types/database";
+
+Astro.response.status = 404;
+
+const locale = getPublicLocale(Astro.cookies);
+const isId = locale === "id";
+
+let settings: GeneralSiteSettings = DEFAULT_SITE_SETTINGS;
+let socialLinks: SocialLink[] = [];
+
+try {
+  [settings, socialLinks] = await Promise.all([
+    getPublicSiteSettings(Astro.cookies, Astro.request),
+    getPublicSocialLinks(Astro.cookies, Astro.request),
+  ]);
+} catch {
+  // Fallback to default settings if DB is temporarily unreachable
+}
+---
+
+<PublicLayout
+  title={isId ? "404 — Halaman Tidak Ditemukan" : "404 — Page Not Found"}
+  description={
+    isId
+      ? "Halaman yang Anda cari tidak ditemukan atau telah dipindahkan."
+      : "The page you are looking for could not be found or has been moved."
+  }
+  settings={settings}
+  socialLinks={socialLinks}
+  locale={locale}
+>
+  <section class="mx-auto flex max-w-2xl flex-col items-center justify-center py-16 text-center sm:py-24">
+    <div class="rounded-full border border-accent/40 bg-accent/10 px-3.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-accent">
+      ERROR 404
+    </div>
+    <h1 class="mt-5 text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
+      {isId ? "Halaman tidak ditemukan" : "Page not found"}
+    </h1>
+    <p class="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+      {
+        isId
+          ? "Tautan yang Anda buka mungkin salah ketik, sudah dipindahkan, atau belum diterbitkan."
+          : "The link you followed may be broken, moved, or no longer published."
+      }
+    </p>
+    <p class="mt-3 rounded-lg border border-border bg-surface/80 px-3 py-1.5 font-mono text-xs text-muted-foreground">
+      {Astro.url.pathname}
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <a
+        href="/"
+        class="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground transition hover:-translate-y-0.5 hover:opacity-95"
+      >
+        <Icon name="home" class="h-3.5 w-3.5" />
+        <span>{isId ? "Kembali ke Beranda" : "Back to Home"}</span>
+      </a>
+      <a
+        href="/projects"
+        class="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 font-mono text-xs font-medium uppercase tracking-wider text-foreground transition hover:border-foreground/40"
+      >
+        <Icon name="folder" class="h-3.5 w-3.5" />
+        <span>{isId ? "Lihat Proyek" : "Browse Projects"}</span>
+      </a>
+      <a
+        href="/contact"
+        class="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 font-mono text-xs font-medium uppercase tracking-wider text-foreground transition hover:border-foreground/40"
+      >
+        <Icon name="mail" class="h-3.5 w-3.5" />
+        <span>{isId ? "Kontak" : "Contact"}</span>
+      </a>
+    </div>
+  </section>
+</PublicLayout>
