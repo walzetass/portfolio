@@ -50,7 +50,7 @@ const educationSummary = profile ? getLocalizedField(profile, "education_summary
 const availability = profile
   ? getLocalizedField(profile, "availability_status", locale)
   : "Available";
-const heroPortrait = profile?.avatar_url || "/images/ihwal-portrait.webp";
+const heroPortrait = "/images/ihwal-portrait.webp";
 const heroPortraitAnon = "/images/ihwal-portrait-anon.webp";
 
 const tickerItems = Array.from(
@@ -190,8 +190,8 @@ const capabilityGroups = [
           <img
             src={heroPortrait}
             alt={fullName}
-            width="960"
-            height="1440"
+            width="800"
+            height="1000"
             fetchpriority="high"
             decoding="async"
             class="aspect-[4/5] w-full object-contain object-bottom"
@@ -200,8 +200,8 @@ const capabilityGroups = [
             id="hero-portrait-spotlight"
             src={heroPortraitAnon}
             alt=""
-            width="960"
-            height="1440"
+            width="800"
+            height="1000"
             aria-hidden="true"
             loading="lazy"
             decoding="async"
