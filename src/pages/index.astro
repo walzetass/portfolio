@@ -188,6 +188,7 @@ const capabilityGroups = [
           class="relative w-full max-w-[260px] sm:max-w-[320px] lg:max-w-[380px] select-none"
         >
           <img
+            id="hero-portrait-base"
             src={heroPortrait}
             alt={fullName}
             width="800"
@@ -203,10 +204,9 @@ const capabilityGroups = [
             width="800"
             height="1000"
             aria-hidden="true"
-            loading="lazy"
+            loading="eager"
             decoding="async"
-            style="-webkit-mask-image: radial-gradient(circle 145px at var(--mx, 50%) var(--my, 50%), #000 35%, transparent 100%); mask-image: radial-gradient(circle 145px at var(--mx, 50%) var(--my, 50%), #000 35%, transparent 100%);"
-            class="pointer-events-none absolute inset-0 aspect-[4/5] h-full w-full object-contain object-bottom opacity-0 transition-opacity duration-200"
+            class="pointer-events-none absolute inset-0 aspect-[4/5] h-full w-full object-contain object-bottom opacity-0 transition-opacity duration-150"
           />
         </div>
       </div>
@@ -646,21 +646,60 @@ const capabilityGroups = [
 
     (function () {
       var wrap = document.getElementById("hero-portrait-wrap");
+      var base = document.getElementById("hero-portrait-base");
       var spotlight = document.getElementById("hero-portrait-spotlight");
-      if (!wrap || !spotlight) return;
+      if (!wrap || !base || !spotlight) return;
 
-      wrap.addEventListener("pointermove", function (e) {
+      var updateSpotlight = function (e) {
         var rect = wrap.getBoundingClientRect();
         var px = e.clientX - rect.left;
         var py = e.clientY - rect.top;
-        spotlight.style.setProperty("--mx", px.toFixed(1) + "px");
-        spotlight.style.setProperty("--my", py.toFixed(1) + "px");
-        spotlight.style.opacity = "1";
-      });
+        wrap.style.setProperty("--mx", px.toFixed(1) + "px");
+        wrap.style.setProperty("--my", py.toFixed(1) + "px");
+        wrap.setAttribute("data-spotlight", "active");
+      };
 
-      wrap.addEventListener("pointerleave", function () {
-        spotlight.style.opacity = "0";
-      });
+      var clearSpotlight = function () {
+        wrap.removeAttribute("data-spotlight");
+      };
+
+      wrap.addEventListener("pointerenter", updateSpotlight);
+      wrap.addEventListener("pointermove", updateSpotlight);
+      wrap.addEventListener("pointerdown", updateSpotlight);
+      wrap.addEventListener("pointerleave", clearSpotlight);
+      wrap.addEventListener("pointercancel", clearSpotlight);
     })();
   </script>
+
+  <style>
+    #hero-portrait-spotlight {
+      -webkit-mask-image: radial-gradient(
+        circle 150px at var(--mx, 50%) var(--my, 50%),
+        #000 62%,
+        transparent 96%
+      );
+      mask-image: radial-gradient(
+        circle 150px at var(--mx, 50%) var(--my, 50%),
+        #000 62%,
+        transparent 96%
+      );
+    }
+
+    #hero-portrait-wrap[data-spotlight="active"] #hero-portrait-spotlight {
+      opacity: 1;
+    }
+
+    #hero-portrait-wrap[data-spotlight="active"] #hero-portrait-base {
+      -webkit-mask-image: radial-gradient(
+        circle 150px at var(--mx, 50%) var(--my, 50%),
+        transparent 60%,
+        #000 96%
+      );
+      mask-image: radial-gradient(
+        circle 150px at var(--mx, 50%) var(--my, 50%),
+        transparent 60%,
+        #000 96%
+      );
+    }
+  </style>
 </PublicLayout>
