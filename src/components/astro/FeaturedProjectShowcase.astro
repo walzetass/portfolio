@@ -32,67 +32,17 @@ const belowBannerProjects =
 const totalSlides = bannerProjects.length;
 ---
 
-<div class="space-y-8">
-  {/* 1. Auto-Rotating Full-Width Banner Showcase (ALL published projects) */}
+<div class="space-y-14">
+  {/* 1. Seamless Borderless Auto-Rotating Banner Showcase (blends into page background) */}
   {totalSlides > 0 ? (
     <div
       data-reveal
       data-project-banner
       data-total-slides={String(totalSlides)}
-      class="bento-spotlight-card relative overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.42)]"
-      data-spotlight-card
+      class="relative space-y-6"
     >
-      {/* Top Banner Bar: Counter + Auto-Slide Controls */}
-      <div class="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-border/80 bg-surface/90 px-4 py-3 sm:px-6">
-        <div class="flex items-center gap-2.5 font-mono text-xs">
-          <span
-            data-banner-counter
-            class="rounded-md border border-border bg-background px-2.5 py-0.5 font-semibold text-foreground"
-          >
-            01 / {String(totalSlides).padStart(2, "0")}
-          </span>
-          <span class="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
-            <span data-banner-live-dot class="h-1.5 w-1.5 animate-pulse rounded-full bg-accent"></span>
-            <span class="hidden sm:inline">
-              {isId ? "Semua Proyek · Auto-Slide" : "All Projects · Auto-Slide"}
-            </span>
-            <span class="sm:hidden">Auto-Slide</span>
-          </span>
-        </div>
-
-        {totalSlides > 1 ? (
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              data-banner-toggle
-              aria-label={isId ? "Jeda atau lanjutkan auto-slide" : "Pause or resume auto-slide"}
-              title={isId ? "Jeda / Lanjutkan" : "Pause / Play"}
-              class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-background font-mono text-[11px] text-foreground transition-colors hover:border-accent/60 hover:text-accent"
-            >
-              ❚❚
-            </button>
-            <button
-              type="button"
-              data-banner-prev
-              aria-label={isId ? "Proyek sebelumnya" : "Previous project"}
-              class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-background font-mono text-xs text-foreground transition-colors hover:border-accent/60 hover:text-accent"
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              data-banner-next
-              aria-label={isId ? "Proyek berikutnya" : "Next project"}
-              class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-background font-mono text-xs text-foreground transition-colors hover:border-accent/60 hover:text-accent"
-            >
-              →
-            </button>
-          </div>
-        ) : null}
-      </div>
-
-      {/* Stacked Grid Slides (zero height jump across slides) */}
-      <div data-banner-stage class="relative z-10 grid">
+      {/* Stacked Grid Slides — open on canvas, zero outer box or divider walls */}
+      <div data-banner-stage class="relative grid">
         {bannerProjects.map((project, idx) => {
           const title = getLocalizedField(project, "title", locale);
           const shortDesc = getLocalizedField(project, "short_description", locale);
@@ -105,29 +55,26 @@ const totalSlides = bannerProjects.length;
               data-banner-slide={String(idx)}
               aria-hidden={active ? "false" : "true"}
               class:list={[
-                "col-start-1 row-start-1 grid transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:grid-cols-12",
+                "col-start-1 row-start-1 grid items-center gap-8 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:grid-cols-12 lg:gap-12",
                 active
                   ? "z-10 translate-x-0 opacity-100 pointer-events-auto"
                   : "z-0 translate-x-4 opacity-0 pointer-events-none",
               ]}
             >
-              {/* Left: Visual Device Mockup Stage */}
+              {/* Left: Open Floating Device Mockup */}
               <a
                 href={`/projects/${project.slug}`}
-                class="group/media relative flex items-center justify-center overflow-hidden border-b border-border bg-background/80 p-5 sm:p-7 lg:col-span-7 lg:border-b-0 lg:border-r"
+                class="group/media relative flex items-center justify-center lg:col-span-7"
               >
-                <span class="pointer-events-none absolute left-4 top-4 z-20 rounded-md border border-border/80 bg-surface/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground backdrop-blur-sm">
-                  {orderNum}
-                </span>
+                <div
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-6 rounded-full bg-accent/10 opacity-70 blur-3xl transition-opacity duration-500 group-hover/media:opacity-100"
+                ></div>
 
                 {project.cover_url ? (
                   isMobile ? (
                     <div class="relative flex w-full items-center justify-center py-2">
-                      <div
-                        aria-hidden="true"
-                        class="pointer-events-none absolute h-48 w-48 rounded-full bg-accent/15 blur-3xl"
-                      ></div>
-                      <div class="relative w-[165px] sm:w-[190px] aspect-[9/19] overflow-hidden rounded-[26px] border-[4px] border-foreground/20 bg-surface shadow-xl transition-transform duration-300 group-hover/media:scale-[1.03]">
+                      <div class="relative w-[180px] sm:w-[205px] aspect-[9/19] overflow-hidden rounded-[28px] border-[4px] border-foreground/15 bg-surface shadow-[0_24px_60px_-15px_rgba(0,0,0,0.45)] transition-transform duration-500 group-hover/media:scale-[1.03]">
                         <div
                           aria-hidden="true"
                           class="absolute left-1/2 top-2 z-10 h-1.5 w-12 -translate-x-1/2 rounded-full bg-foreground/25"
@@ -144,15 +91,12 @@ const totalSlides = bannerProjects.length;
                   ) : (
                     <div
                       data-showcase-stage
-                      class="w-full overflow-hidden rounded-xl border border-border/90 bg-surface shadow-lg transition-transform duration-300 group-hover/media:scale-[1.015]"
+                      class="relative w-full overflow-hidden rounded-xl shadow-[0_24px_64px_-20px_rgba(0,0,0,0.45)] ring-1 ring-border/70 transition-transform duration-500 group-hover/media:scale-[1.015]"
                     >
-                      <div class="flex items-center gap-2 border-b border-border/80 bg-surface/95 px-3.5 py-2">
+                      <div class="flex items-center gap-1.5 bg-surface/90 px-3.5 py-2 backdrop-blur-sm">
                         <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
                         <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
                         <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
-                        <span class="ml-2 truncate rounded bg-background/80 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-                          {project.slug}
-                        </span>
                       </div>
                       <div class="aspect-[16/10] w-full overflow-hidden bg-background">
                         <img
@@ -161,94 +105,89 @@ const totalSlides = bannerProjects.length;
                           loading={idx === 0 ? "eager" : "lazy"}
                           decoding="async"
                           data-showcase-cover
-                          class="h-full w-full object-cover object-top transition-transform duration-300 group-hover/media:scale-[1.02]"
+                          class="h-full w-full object-cover object-top transition-transform duration-500 group-hover/media:scale-[1.02]"
                         />
                       </div>
                     </div>
                   )
                 ) : (
-                  <div class="flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-dashed border-border bg-background font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                  <div class="flex aspect-[16/10] w-full items-center justify-center rounded-xl bg-surface/50 font-mono text-xs uppercase tracking-widest text-muted-foreground">
                     {project.category}
                   </div>
                 )}
               </a>
 
-              {/* Right: Project Details */}
-              <div class="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-5">
-                <div class="space-y-4">
-                  <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider">
-                    {project.is_featured ? (
-                      <span class="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-0.5 font-semibold text-accent">
+              {/* Right: Clean Floating Editorial Copy */}
+              <div class="flex flex-col justify-center space-y-5 lg:col-span-5">
+                <div class="flex flex-wrap items-center gap-2.5 font-mono text-[11px] uppercase tracking-wider">
+                  <span class="font-semibold text-accent">{orderNum}</span>
+                  <span class="text-border">/</span>
+                  <span class="text-muted-foreground">{project.category}</span>
+                  {project.is_featured ? (
+                    <>
+                      <span class="text-border">·</span>
+                      <span class="inline-flex items-center gap-1.5 text-accent">
                         <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-                        <span>{isId ? "UNGGULAN" : "FLAGSHIP"}</span>
+                        <span>{isId ? "Unggulan" : "Flagship"}</span>
                       </span>
-                    ) : (
-                      <span class="rounded-md border border-border bg-background/75 px-2.5 py-0.5 text-muted-foreground">
-                        {isId ? "PROYEK" : "PROJECT"} #{orderNum}
-                      </span>
-                    )}
-                    <span class="rounded-md border border-border bg-background/75 px-2 py-0.5 text-[10px] text-muted-foreground">
-                      {project.category} · {project.project_status.replace(/_/g, " ")}
-                    </span>
-                  </div>
-
-                  <a href={`/projects/${project.slug}`} class="block">
-                    <h3 class="text-2xl font-semibold tracking-tight text-foreground transition-colors hover:text-accent sm:text-3xl">
-                      {title}
-                    </h3>
-                  </a>
-
-                  <p class="line-clamp-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                    {shortDesc}
-                  </p>
-
-                  {project.technologies && project.technologies.length > 0 ? (
-                    <div class="flex flex-wrap gap-1.5 pt-1">
-                      {project.technologies.slice(0, 6).map((tech) => (
-                        <span class="inline-flex items-center rounded-md border border-border/80 bg-background/80 px-2.5 py-1 font-mono text-[11px] font-medium text-foreground/90">
-                          {tech.name}
-                        </span>
-                      ))}
-                      {project.technologies.length > 6 ? (
-                        <span class="inline-flex items-center rounded-md border border-border/60 bg-background/50 px-2 py-1 font-mono text-[11px] text-muted-foreground">
-                          +{project.technologies.length - 6}
-                        </span>
-                      ) : null}
-                    </div>
+                    </>
                   ) : null}
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-5">
+                <a href={`/projects/${project.slug}`} class="block">
+                  <h3 class="text-2xl font-semibold tracking-tight text-foreground transition-colors hover:text-accent sm:text-4xl">
+                    {title}
+                  </h3>
+                </a>
+
+                <p class="line-clamp-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  {shortDesc}
+                </p>
+
+                {project.technologies && project.technologies.length > 0 ? (
+                  <div class="flex flex-wrap gap-1.5">
+                    {project.technologies.slice(0, 6).map((tech) => (
+                      <span class="inline-flex items-center rounded-md bg-surface/80 px-2.5 py-1 font-mono text-[11px] font-medium text-foreground/85 ring-1 ring-border/60">
+                        {tech.name}
+                      </span>
+                    ))}
+                    {project.technologies.length > 6 ? (
+                      <span class="inline-flex items-center rounded-md px-2 py-1 font-mono text-[11px] text-muted-foreground">
+                        +{project.technologies.length - 6}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <div class="flex flex-wrap items-center gap-4 pt-2">
                   <a
                     href={`/projects/${project.slug}`}
-                    class="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground transition-[transform,opacity] duration-200 hover:-translate-y-0.5 hover:opacity-95"
+                    class="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground transition-[transform,opacity] duration-200 hover:-translate-y-0.5 hover:opacity-95"
                   >
                     <span>{isId ? "Lihat Detail" : "View Case Study"}</span>
                     <span>→</span>
                   </a>
 
-                  <div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
-                    {project.github_url ? (
-                      <a
-                        href={project.github_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="transition-colors hover:text-foreground"
-                      >
-                        GitHub ↗
-                      </a>
-                    ) : null}
-                    {project.demo_url ? (
-                      <a
-                        href={project.demo_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="transition-colors hover:text-foreground"
-                      >
-                        Demo ↗
-                      </a>
-                    ) : null}
-                  </div>
+                  {project.github_url ? (
+                    <a
+                      href={project.github_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      GitHub ↗
+                    </a>
+                  ) : null}
+                  {project.demo_url ? (
+                    <a
+                      href={project.demo_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      Demo ↗
+                    </a>
+                  ) : null}
                 </div>
               </div>
             </article>
@@ -256,45 +195,72 @@ const totalSlides = bannerProjects.length;
         })}
       </div>
 
-      {/* Bottom Progress Bar + Quick Project Selector Strip */}
+      {/* Minimalist Clean Controls + Hairline Progress (no project names list) */}
       {totalSlides > 1 ? (
-        <div class="relative z-20 border-t border-border/80 bg-surface/90">
-          <div class="h-[2px] w-full bg-border/50">
+        <div class="space-y-3 pt-2">
+          <div class="flex items-center justify-between gap-4">
+            {/* Minimal dots */}
+            <div class="flex items-center gap-1.5">
+              {bannerProjects.map((project, idx) => (
+                <button
+                  type="button"
+                  data-banner-dot={String(idx)}
+                  aria-label={`${isId ? "Proyek" : "Project"} ${idx + 1}: ${getLocalizedField(project, "title", locale)}`}
+                  class:list={[
+                    "h-1.5 cursor-pointer rounded-full transition-all duration-300",
+                    idx === 0 ? "w-7 bg-accent" : "w-1.5 bg-border hover:bg-muted-foreground/60",
+                  ]}
+                ></button>
+              ))}
+            </div>
+
+            {/* Subtle counter + controls */}
+            <div class="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+              <span data-banner-counter class="tabular-nums">
+                01 / {String(totalSlides).padStart(2, "0")}
+              </span>
+              <button
+                type="button"
+                data-banner-toggle
+                aria-label={isId ? "Jeda atau lanjutkan auto-slide" : "Pause or resume auto-slide"}
+                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[10px] text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+              >
+                ❚❚
+              </button>
+              <button
+                type="button"
+                data-banner-prev
+                aria-label={isId ? "Proyek sebelumnya" : "Previous project"}
+                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-xs text-foreground transition-colors hover:bg-surface hover:text-accent"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                data-banner-next
+                aria-label={isId ? "Proyek berikutnya" : "Next project"}
+                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-xs text-foreground transition-colors hover:bg-surface hover:text-accent"
+              >
+                →
+              </button>
+            </div>
+          </div>
+
+          <div class="h-[1.5px] w-full overflow-hidden rounded-full bg-border/50">
             <div
               data-banner-progress
               class="h-full w-0 bg-accent transition-[width] duration-100 ease-linear"
             ></div>
-          </div>
-          <div data-banner-tabs-wrap class="flex items-center gap-1.5 overflow-x-auto px-4 py-2.5 sm:px-6">
-            {bannerProjects.map((project, idx) => {
-              const title = getLocalizedField(project, "title", locale);
-              return (
-                <button
-                  type="button"
-                  data-banner-tab={String(idx)}
-                  class:list={[
-                    "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors",
-                    idx === 0
-                      ? "border-accent/60 bg-accent/12 text-foreground font-semibold"
-                      : "border-border/70 bg-background/60 text-muted-foreground hover:border-foreground/30 hover:text-foreground",
-                  ]}
-                >
-                  <span class="opacity-65">{String(idx + 1).padStart(2, "0")}</span>
-                  <span class="max-w-[140px] truncate">{title}</span>
-                </button>
-              );
-            })}
           </div>
         </div>
       ) : null}
     </div>
   ) : null}
 
-  {/* 2. Highlight Project Cards Underneath the Banner */}
+  {/* 2. Clean Seamless Project Grid Underneath the Banner */}
   {belowBannerProjects.length > 0 ? (
-    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
       {belowBannerProjects.map((project, idx) => {
-        const orderNumber = String(idx + 1).padStart(2, "0");
         const title = getLocalizedField(project, "title", locale);
         const shortDesc = getLocalizedField(project, "short_description", locale);
         const isMobile = isMobileShowcase(project, title);
@@ -302,31 +268,24 @@ const totalSlides = bannerProjects.length;
           <div
             data-reveal
             data-delay={String((idx % 3) * 75)}
-            data-parallax={idx % 3 === 1 ? "12" : idx % 3 === 2 ? "-6" : "0"}
+            data-parallax={idx % 3 === 1 ? "10" : idx % 3 === 2 ? "-5" : "0"}
             data-parallax-desktop-only="true"
           >
-            <article
-              data-spotlight-card
-              class="bento-spotlight-card group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-[0_10px_28px_rgba(0,0,0,0.07)] dark:hover:shadow-[0_14px_34px_rgba(0,0,0,0.38)]"
-            >
+            <article class="group flex h-full flex-col gap-4">
               <a
                 href={`/projects/${project.slug}`}
-                class="relative z-10 flex aspect-[16/10] w-full items-center justify-center overflow-hidden border-b border-border bg-background/85 p-3.5 sm:p-4"
+                class="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl bg-surface/55 p-3 ring-1 ring-border/50 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:ring-accent/45"
               >
-                <span class="pointer-events-none absolute left-3 top-3 z-20 rounded-md border border-border/80 bg-surface/90 px-2 py-0.5 font-mono text-[10px] font-semibold text-foreground backdrop-blur-sm">
-                  {orderNumber}
-                </span>
-
                 {project.cover_url ? (
                   isMobile ? (
-                    <div class="relative flex h-full w-full items-center justify-center py-1">
+                    <div class="relative flex h-full w-full items-center justify-center py-0.5">
                       <div
-                        data-parallax="10"
-                        class="relative h-full aspect-[9/19] overflow-hidden rounded-[18px] border-[3px] border-foreground/20 bg-surface shadow-md transition-transform duration-300 group-hover:scale-[1.04]"
+                        data-parallax="8"
+                        class="relative h-full aspect-[9/19] overflow-hidden rounded-[16px] border-[3px] border-foreground/15 bg-surface shadow-md transition-transform duration-300 group-hover:scale-[1.04]"
                       >
                         <div
                           aria-hidden="true"
-                          class="absolute left-1/2 top-1.5 z-10 h-1 w-8 -translate-x-1/2 rounded-full bg-foreground/25"
+                          class="absolute left-1/2 top-1.5 z-10 h-1 w-7 -translate-x-1/2 rounded-full bg-foreground/25"
                         ></div>
                         <img
                           src={project.cover_url}
@@ -340,24 +299,17 @@ const totalSlides = bannerProjects.length;
                   ) : (
                     <div
                       data-showcase-stage
-                      class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-border/90 bg-surface shadow-sm transition-transform duration-300 group-hover:scale-[1.02]"
+                      class="h-full w-full overflow-hidden rounded-lg bg-background"
                     >
-                      <div class="flex shrink-0 items-center gap-1.5 border-b border-border/75 bg-surface px-2.5 py-1.5">
-                        <span class="h-1.5 w-1.5 rounded-full bg-foreground/20"></span>
-                        <span class="h-1.5 w-1.5 rounded-full bg-foreground/20"></span>
-                        <span class="h-1.5 w-1.5 rounded-full bg-foreground/20"></span>
-                      </div>
-                      <div class="min-h-0 flex-1 overflow-hidden bg-background">
-                        <div data-parallax="10" data-showcase-inner class="h-full w-full scale-[1.06]">
-                          <img
-                            src={project.cover_url}
-                            alt={title}
-                            loading="lazy"
-                            decoding="async"
-                            data-showcase-cover
-                            class="h-full w-full object-cover object-top"
-                          />
-                        </div>
+                      <div data-parallax="8" data-showcase-inner class="h-full w-full scale-[1.05]">
+                        <img
+                          src={project.cover_url}
+                          alt={title}
+                          loading="lazy"
+                          decoding="async"
+                          data-showcase-cover
+                          class="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
                       </div>
                     </div>
                   )
@@ -368,17 +320,17 @@ const totalSlides = bannerProjects.length;
                 )}
               </a>
 
-              <div class="relative z-10 flex flex-1 flex-col justify-between p-5">
-                <div class="space-y-2.5">
+              <div class="flex flex-1 flex-col justify-between space-y-3 px-0.5">
+                <div class="space-y-1.5">
                   <div class="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                     <span class="truncate">{project.category}</span>
-                    <span class="shrink-0 rounded-md border border-border bg-background/70 px-2 py-0.5 text-[10px]">
+                    <span class="shrink-0 opacity-75">
                       {project.project_status.replace(/_/g, " ")}
                     </span>
                   </div>
 
                   <a href={`/projects/${project.slug}`} class="block">
-                    <h3 class="text-lg font-semibold tracking-tight text-foreground transition-colors group-hover:text-accent">
+                    <h3 class="text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-accent sm:text-lg">
                       {title}
                     </h3>
                   </a>
@@ -388,52 +340,35 @@ const totalSlides = bannerProjects.length;
                   </p>
                 </div>
 
-                <div class="mt-5 space-y-4">
-                  {project.technologies && project.technologies.length > 0 ? (
-                    <div class="flex flex-wrap gap-1.5">
-                      {project.technologies.slice(0, 4).map((tech) => (
-                        <span class="inline-flex items-center rounded-md border border-border/80 bg-background/80 px-2 py-0.5 font-mono text-[11px] font-medium text-foreground/90">
-                          {tech.name}
-                        </span>
-                      ))}
-                      {project.technologies.length > 4 ? (
-                        <span class="inline-flex items-center rounded-md border border-border/60 bg-background/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                          +{project.technologies.length - 4}
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : null}
-
-                  <div class="flex items-center justify-between border-t border-border/80 pt-3.5">
-                    <a
-                      href={`/projects/${project.slug}`}
-                      class="inline-flex items-center gap-1 font-mono text-xs font-medium text-foreground transition-colors hover:text-accent"
-                    >
-                      <span>{isId ? "Detail" : "Details"}</span>
-                      <span>↗</span>
-                    </a>
-                    <div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
-                      {project.github_url ? (
-                        <a
-                          href={project.github_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="transition-colors hover:text-foreground"
-                        >
-                          GitHub
-                        </a>
-                      ) : null}
-                      {project.demo_url ? (
-                        <a
-                          href={project.demo_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="transition-colors hover:text-foreground"
-                        >
-                          Demo
-                        </a>
-                      ) : null}
-                    </div>
+                <div class="flex items-center justify-between pt-1 font-mono text-xs">
+                  <a
+                    href={`/projects/${project.slug}`}
+                    class="inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-accent"
+                  >
+                    <span>{isId ? "Detail" : "Details"}</span>
+                    <span>↗</span>
+                  </a>
+                  <div class="flex items-center gap-3 text-muted-foreground">
+                    {project.github_url ? (
+                      <a
+                        href={project.github_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="transition-colors hover:text-foreground"
+                      >
+                        GitHub
+                      </a>
+                    ) : null}
+                    {project.demo_url ? (
+                      <a
+                        href={project.demo_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="transition-colors hover:text-foreground"
+                      >
+                        Demo
+                      </a>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -450,28 +385,15 @@ const totalSlides = bannerProjects.length;
     if (window.__featuredShowcaseInit) return;
     window.__featuredShowcaseInit = true;
 
-    // 1. Subtle cursor spotlight tracking on fine-pointer devices
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      document.querySelectorAll("[data-spotlight-card]").forEach(function (card) {
-        card.addEventListener("pointermove", function (e) {
-          var rect = card.getBoundingClientRect();
-          card.style.setProperty("--sx", (e.clientX - rect.left).toFixed(1) + "px");
-          card.style.setProperty("--sy", (e.clientY - rect.top).toFixed(1) + "px");
-        }, { passive: true });
-      });
-    }
-
-    // 2. Auto-rotating Banner Controller
+    // 1. Auto-rotating Banner Controller
     document.querySelectorAll("[data-project-banner]").forEach(function (banner) {
       var slides = Array.prototype.slice.call(banner.querySelectorAll("[data-banner-slide]"));
-      var tabs = Array.prototype.slice.call(banner.querySelectorAll("[data-banner-tab]"));
-      var tabsWrap = banner.querySelector("[data-banner-tabs-wrap]");
+      var dots = Array.prototype.slice.call(banner.querySelectorAll("[data-banner-dot]"));
       var counter = banner.querySelector("[data-banner-counter]");
       var progress = banner.querySelector("[data-banner-progress]");
       var toggleBtn = banner.querySelector("[data-banner-toggle]");
       var prevBtn = banner.querySelector("[data-banner-prev]");
       var nextBtn = banner.querySelector("[data-banner-next]");
-      var liveDot = banner.querySelector("[data-banner-live-dot]");
       var stage = banner.querySelector("[data-banner-stage]");
 
       var total = slides.length;
@@ -499,18 +421,13 @@ const totalSlides = bannerProjects.length;
           }
         });
 
-        tabs.forEach(function (tab, idx) {
-          var isAct = idx === current;
-          if (isAct) {
-            tab.classList.remove("border-border/70", "bg-background/60", "text-muted-foreground");
-            tab.classList.add("border-accent/60", "bg-accent/12", "text-foreground", "font-semibold");
-            if (tabsWrap) {
-              var targetLeft = tab.offsetLeft - tabsWrap.clientWidth / 2 + tab.clientWidth / 2;
-              tabsWrap.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
-            }
+        dots.forEach(function (dot, idx) {
+          if (idx === current) {
+            dot.classList.remove("w-1.5", "bg-border");
+            dot.classList.add("w-7", "bg-accent");
           } else {
-            tab.classList.remove("border-accent/60", "bg-accent/12", "text-foreground", "font-semibold");
-            tab.classList.add("border-border/70", "bg-background/60", "text-muted-foreground");
+            dot.classList.remove("w-7", "bg-accent");
+            dot.classList.add("w-1.5", "bg-border");
           }
         });
 
@@ -529,10 +446,6 @@ const totalSlides = bannerProjects.length;
 
       function syncToggleVisual() {
         if (toggleBtn) toggleBtn.textContent = pausedByUser ? "▶" : "❚❚";
-        if (liveDot) {
-          liveDot.classList.toggle("animate-pulse", !pausedByUser);
-          liveDot.classList.toggle("opacity-40", pausedByUser);
-        }
       }
 
       if (prevBtn) prevBtn.addEventListener("click", function () { goTo(current - 1); });
@@ -544,8 +457,8 @@ const totalSlides = bannerProjects.length;
           syncToggleVisual();
         });
       }
-      tabs.forEach(function (tab, idx) {
-        tab.addEventListener("click", function () { goTo(idx); });
+      dots.forEach(function (dot, idx) {
+        dot.addEventListener("click", function () { goTo(idx); });
       });
 
       banner.addEventListener("mouseenter", function () { hovered = true; });
@@ -554,7 +467,6 @@ const totalSlides = bannerProjects.length;
         lastTick = performance.now();
       });
 
-      // Touch swipe support on banner
       if (stage) {
         var sx = 0;
         var sy = 0;
@@ -606,7 +518,7 @@ const totalSlides = bannerProjects.length;
       requestAnimationFrame(tick);
     });
 
-    // 3. Runtime portrait adaptation if a non-mobile category happens to use a portrait screenshot
+    // 2. Runtime portrait adaptation if a non-mobile category happens to use a portrait screenshot
     function adaptPortraitShowcase(img) {
       if (!img || !img.naturalWidth || !img.naturalHeight) return;
       if (img.naturalHeight <= img.naturalWidth * 1.15) return;
@@ -616,7 +528,7 @@ const totalSlides = bannerProjects.length;
       stage.className = "relative flex h-full w-full items-center justify-center py-1";
       var frame = document.createElement("div");
       frame.className =
-        "relative h-full max-h-[340px] aspect-[9/19] overflow-hidden rounded-[20px] border-[3px] border-foreground/20 bg-surface shadow-md transition-transform duration-300 group-hover:scale-[1.04]";
+        "relative h-full max-h-[340px] aspect-[9/19] overflow-hidden rounded-[20px] border-[3px] border-foreground/15 bg-surface shadow-md transition-transform duration-300 group-hover:scale-[1.04]";
       var notch = document.createElement("div");
       notch.setAttribute("aria-hidden", "true");
       notch.className = "absolute left-1/2 top-1.5 z-10 h-1 w-8 -translate-x-1/2 rounded-full bg-foreground/25";
