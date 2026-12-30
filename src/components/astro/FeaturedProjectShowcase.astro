@@ -33,7 +33,7 @@ const totalSlides = bannerProjects.length;
 ---
 
 <div class="space-y-14">
-  {/* 1. Seamless Borderless Auto-Rotating Banner Showcase (blends into page background) */}
+  {/* 1. Seamless Borderless Auto-Rotating Banner Showcase */}
   {totalSlides > 0 ? (
     <div
       data-reveal
@@ -61,10 +61,10 @@ const totalSlides = bannerProjects.length;
                   : "z-0 translate-x-4 opacity-0 pointer-events-none",
               ]}
             >
-              {/* Left: Open Floating Device Mockup */}
+              {/* Left: Open Floating Device Mockup (Smartphone vs Laptop) */}
               <a
                 href={`/projects/${project.slug}`}
-                class="group/media relative flex items-center justify-center lg:col-span-7"
+                class="group/media relative flex items-center justify-center py-3 lg:col-span-7"
               >
                 <div
                   aria-hidden="true"
@@ -73,41 +73,71 @@ const totalSlides = bannerProjects.length;
 
                 {project.cover_url ? (
                   isMobile ? (
-                    <div class="relative flex w-full items-center justify-center py-2">
-                      <div class="relative w-[180px] sm:w-[205px] aspect-[9/19] overflow-hidden rounded-[28px] border-[4px] border-foreground/15 bg-surface shadow-[0_24px_60px_-15px_rgba(0,0,0,0.45)] transition-transform duration-500 group-hover/media:scale-[1.03]">
-                        <div
-                          aria-hidden="true"
-                          class="absolute left-1/2 top-2 z-10 h-1.5 w-12 -translate-x-1/2 rounded-full bg-foreground/25"
-                        ></div>
-                        <img
-                          src={project.cover_url}
-                          alt={title}
-                          loading={idx === 0 ? "eager" : "lazy"}
-                          decoding="async"
-                          class="h-full w-full object-cover object-top"
-                        />
+                    /* Realistic Smartphone Mockup (Large) */
+                    <div class="relative flex w-full flex-col items-center justify-center py-2">
+                      <div class="relative w-[186px] sm:w-[212px] transition-transform duration-500 group-hover/media:scale-[1.03]">
+                        {/* Hardware Side Buttons */}
+                        <span aria-hidden="true" class="absolute -left-[3px] top-16 h-6 w-[3px] rounded-l bg-[#2c303a]"></span>
+                        <span aria-hidden="true" class="absolute -left-[3px] top-24 h-10 w-[3px] rounded-l bg-[#2c303a]"></span>
+                        <span aria-hidden="true" class="absolute -right-[3px] top-20 h-12 w-[3px] rounded-r bg-[#2c303a]"></span>
+
+                        <div class="relative aspect-[9/19] w-full overflow-hidden rounded-[32px] border-[6px] border-[#1c1e24] bg-[#090a0e] shadow-[0_26px_60px_-14px_rgba(0,0,0,0.65)] ring-1 ring-white/15">
+                          {/* Dynamic Island */}
+                          <div
+                            aria-hidden="true"
+                            class="absolute left-1/2 top-2.5 z-10 flex h-[11px] w-14 -translate-x-1/2 items-center justify-end rounded-full bg-[#090a0e] px-1.5 ring-1 ring-white/10"
+                          >
+                            <span class="h-1.5 w-1.5 rounded-full bg-[#1e293b]"></span>
+                          </div>
+                          <img
+                            src={project.cover_url}
+                            alt={title}
+                            loading={idx === 0 ? "eager" : "lazy"}
+                            decoding="async"
+                            class="h-full w-full object-cover object-top"
+                          />
+                          {/* Home Indicator */}
+                          <div
+                            aria-hidden="true"
+                            class="pointer-events-none absolute bottom-1.5 left-1/2 z-10 h-[3px] w-16 -translate-x-1/2 rounded-full bg-white/40"
+                          ></div>
+                        </div>
                       </div>
+                      <div aria-hidden="true" class="mt-3 h-2.5 w-36 rounded-full bg-black/35 blur-md dark:bg-black/60"></div>
                     </div>
                   ) : (
+                    /* Realistic Laptop Mockup (Large) */
                     <div
                       data-showcase-stage
-                      class="relative w-full overflow-hidden rounded-xl shadow-[0_24px_64px_-20px_rgba(0,0,0,0.45)] ring-1 ring-border/70 transition-transform duration-500 group-hover/media:scale-[1.015]"
+                      data-device-size="lg"
+                      class="relative flex w-full max-w-[600px] flex-col items-center px-3 transition-transform duration-500 group-hover/media:scale-[1.015]"
                     >
-                      <div class="flex items-center gap-1.5 bg-surface/90 px-3.5 py-2 backdrop-blur-sm">
-                        <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
-                        <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
-                        <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
+                      {/* Laptop Lid & Screen */}
+                      <div class="relative w-full overflow-hidden rounded-t-[16px] sm:rounded-t-[20px] border-[6px] sm:border-[9px] border-b-[6px] border-[#1c1e24] bg-[#090a0e] shadow-[0_24px_60px_-18px_rgba(0,0,0,0.6)] ring-1 ring-white/15">
+                        {/* Webcam dot */}
+                        <span
+                          aria-hidden="true"
+                          class="pointer-events-none absolute left-1/2 top-[2px] z-20 hidden h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-white/20 sm:block"
+                        ></span>
+                        <div class="aspect-[16/10] w-full overflow-hidden rounded-[6px] bg-background">
+                          <img
+                            src={project.cover_url}
+                            alt={title}
+                            loading={idx === 0 ? "eager" : "lazy"}
+                            decoding="async"
+                            data-showcase-cover
+                            class="h-full w-full object-cover object-top transition-transform duration-500 group-hover/media:scale-[1.02]"
+                          />
+                        </div>
                       </div>
-                      <div class="aspect-[16/10] w-full overflow-hidden bg-background">
-                        <img
-                          src={project.cover_url}
-                          alt={title}
-                          loading={idx === 0 ? "eager" : "lazy"}
-                          decoding="async"
-                          data-showcase-cover
-                          class="h-full w-full object-cover object-top transition-transform duration-500 group-hover/media:scale-[1.02]"
-                        />
+                      {/* Laptop Metallic Base & Hinge */}
+                      <div class="relative h-[11px] sm:h-[14px] w-[108%] rounded-b-[12px] rounded-t-[2px] bg-gradient-to-b from-[#3b404e] via-[#262a34] to-[#14161c] shadow-[0_14px_26px_-6px_rgba(0,0,0,0.6)] ring-1 ring-white/15">
+                        <div
+                          aria-hidden="true"
+                          class="mx-auto h-[3.5px] sm:h-[4.5px] w-16 sm:w-24 rounded-b-full bg-white/20"
+                        ></div>
                       </div>
+                      <div aria-hidden="true" class="mt-2 h-2.5 w-[90%] rounded-full bg-black/30 blur-md dark:bg-black/55"></div>
                     </div>
                   )
                 ) : (
@@ -195,11 +225,10 @@ const totalSlides = bannerProjects.length;
         })}
       </div>
 
-      {/* Minimalist Clean Controls + Hairline Progress (no project names list) */}
+      {/* Minimalist Clean Controls + Hairline Progress */}
       {totalSlides > 1 ? (
         <div class="space-y-3 pt-2">
           <div class="flex items-center justify-between gap-4">
-            {/* Minimal dots */}
             <div class="flex items-center gap-1.5">
               {bannerProjects.map((project, idx) => (
                 <button
@@ -214,7 +243,6 @@ const totalSlides = bannerProjects.length;
               ))}
             </div>
 
-            {/* Subtle counter + controls */}
             <div class="flex items-center gap-2 font-mono text-xs text-muted-foreground">
               <span data-banner-counter class="tabular-nums">
                 01 / {String(totalSlides).padStart(2, "0")}
@@ -257,9 +285,9 @@ const totalSlides = bannerProjects.length;
     </div>
   ) : null}
 
-  {/* 2. Clean Seamless Project Grid Underneath the Banner */}
+  {/* 2. Clean Seamless Project Grid Underneath the Banner (Smartphone vs Laptop Mockups) */}
   {belowBannerProjects.length > 0 ? (
-    <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
       {belowBannerProjects.map((project, idx) => {
         const title = getLocalizedField(project, "title", locale);
         const shortDesc = getLocalizedField(project, "short_description", locale);
@@ -274,53 +302,68 @@ const totalSlides = bannerProjects.length;
             <article class="group flex h-full flex-col gap-4">
               <a
                 href={`/projects/${project.slug}`}
-                class="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl bg-surface/55 p-3 ring-1 ring-border/50 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:ring-accent/45"
+                class="relative flex aspect-[16/11] w-full items-center justify-center overflow-visible px-2 py-2 transition-transform duration-300 group-hover:-translate-y-1"
               >
                 {project.cover_url ? (
                   isMobile ? (
-                    <div class="relative flex h-full w-full items-center justify-center py-0.5">
-                      <div
-                        data-parallax="8"
-                        class="relative h-full aspect-[9/19] overflow-hidden rounded-[16px] border-[3px] border-foreground/15 bg-surface shadow-md transition-transform duration-300 group-hover:scale-[1.04]"
-                      >
-                        <div
-                          aria-hidden="true"
-                          class="absolute left-1/2 top-1.5 z-10 h-1 w-7 -translate-x-1/2 rounded-full bg-foreground/25"
-                        ></div>
-                        <img
-                          src={project.cover_url}
-                          alt={title}
-                          loading="lazy"
-                          decoding="async"
-                          class="h-full w-full object-cover object-top"
-                        />
+                    /* Compact Smartphone Mockup */
+                    <div class="relative flex h-full w-full flex-col items-center justify-center">
+                      <div class="relative h-[92%] aspect-[9/19]">
+                        <span aria-hidden="true" class="absolute -left-[2px] top-8 h-4 w-[2px] rounded-l bg-[#2c303a]"></span>
+                        <span aria-hidden="true" class="absolute -right-[2px] top-10 h-6 w-[2px] rounded-r bg-[#2c303a]"></span>
+                        <div class="relative h-full w-full overflow-hidden rounded-[20px] border-[4px] border-[#1c1e24] bg-[#090a0e] shadow-[0_18px_36px_-10px_rgba(0,0,0,0.55)] ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-[1.03]">
+                          <div
+                            aria-hidden="true"
+                            class="absolute left-1/2 top-1.5 z-10 h-[7px] w-9 -translate-x-1/2 rounded-full bg-[#090a0e] ring-1 ring-white/10"
+                          ></div>
+                          <img
+                            src={project.cover_url}
+                            alt={title}
+                            loading="lazy"
+                            decoding="async"
+                            class="h-full w-full object-cover object-top"
+                          />
+                          <div
+                            aria-hidden="true"
+                            class="pointer-events-none absolute bottom-1 left-1/2 z-10 h-[2px] w-9 -translate-x-1/2 rounded-full bg-white/35"
+                          ></div>
+                        </div>
                       </div>
+                      <div aria-hidden="true" class="mt-2 h-2 w-20 rounded-full bg-black/30 blur-sm dark:bg-black/55"></div>
                     </div>
                   ) : (
+                    /* Compact Laptop Mockup */
                     <div
                       data-showcase-stage
-                      class="h-full w-full overflow-hidden rounded-lg bg-background"
+                      data-device-size="sm"
+                      class="relative flex w-full flex-col items-center px-2"
                     >
-                      <div data-parallax="8" data-showcase-inner class="h-full w-full scale-[1.05]">
-                        <img
-                          src={project.cover_url}
-                          alt={title}
-                          loading="lazy"
-                          decoding="async"
-                          data-showcase-cover
-                          class="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
+                      <div class="relative w-full overflow-hidden rounded-t-[11px] border-[5px] border-b-[4px] border-[#1c1e24] bg-[#090a0e] shadow-[0_16px_34px_-12px_rgba(0,0,0,0.55)] ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-[1.02]">
+                        <div class="aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-background">
+                          <img
+                            src={project.cover_url}
+                            alt={title}
+                            loading="lazy"
+                            decoding="async"
+                            data-showcase-cover
+                            class="h-full w-full object-cover object-top"
+                          />
+                        </div>
                       </div>
+                      <div class="relative h-[8px] w-[108%] rounded-b-[8px] rounded-t-[1px] bg-gradient-to-b from-[#3b404e] via-[#262a34] to-[#14161c] shadow-[0_10px_18px_-4px_rgba(0,0,0,0.55)] ring-1 ring-white/15">
+                        <div aria-hidden="true" class="mx-auto h-[2.5px] w-12 rounded-b-full bg-white/20"></div>
+                      </div>
+                      <div aria-hidden="true" class="mt-1.5 h-2 w-[85%] rounded-full bg-black/25 blur-sm dark:bg-black/50"></div>
                     </div>
                   )
                 ) : (
-                  <div class="flex h-full w-full items-center justify-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                  <div class="flex h-full w-full items-center justify-center rounded-xl bg-surface/50 font-mono text-xs uppercase tracking-widest text-muted-foreground">
                     {project.category}
                   </div>
                 )}
               </a>
 
-              <div class="flex flex-1 flex-col justify-between space-y-3 px-0.5">
+              <div class="flex flex-1 flex-col justify-between space-y-3 px-1">
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                     <span class="truncate">{project.category}</span>
@@ -518,25 +561,53 @@ const totalSlides = bannerProjects.length;
       requestAnimationFrame(tick);
     });
 
-    // 2. Runtime portrait adaptation if a non-mobile category happens to use a portrait screenshot
+    // 2. Runtime portrait adaptation -> switches laptop mockup into realistic smartphone mockup
     function adaptPortraitShowcase(img) {
       if (!img || !img.naturalWidth || !img.naturalHeight) return;
       if (img.naturalHeight <= img.naturalWidth * 1.15) return;
       var stage = img.closest("[data-showcase-stage]");
       if (!stage || stage.getAttribute("data-portrait-adapted") === "true") return;
       stage.setAttribute("data-portrait-adapted", "true");
-      stage.className = "relative flex h-full w-full items-center justify-center py-1";
+      var isLarge = stage.getAttribute("data-device-size") === "lg";
+      stage.className = "relative flex h-full w-full flex-col items-center justify-center py-1";
+
+      var shell = document.createElement("div");
+      shell.className = isLarge
+        ? "relative w-[186px] sm:w-[212px]"
+        : "relative h-[92%] aspect-[9/19]";
+
       var frame = document.createElement("div");
-      frame.className =
-        "relative h-full max-h-[340px] aspect-[9/19] overflow-hidden rounded-[20px] border-[3px] border-foreground/15 bg-surface shadow-md transition-transform duration-300 group-hover:scale-[1.04]";
-      var notch = document.createElement("div");
-      notch.setAttribute("aria-hidden", "true");
-      notch.className = "absolute left-1/2 top-1.5 z-10 h-1 w-8 -translate-x-1/2 rounded-full bg-foreground/25";
+      frame.className = isLarge
+        ? "relative aspect-[9/19] w-full overflow-hidden rounded-[32px] border-[6px] border-[#1c1e24] bg-[#090a0e] shadow-[0_26px_60px_-14px_rgba(0,0,0,0.65)] ring-1 ring-white/15"
+        : "relative h-full w-full overflow-hidden rounded-[20px] border-[4px] border-[#1c1e24] bg-[#090a0e] shadow-[0_18px_36px_-10px_rgba(0,0,0,0.55)] ring-1 ring-white/15";
+
+      var island = document.createElement("div");
+      island.setAttribute("aria-hidden", "true");
+      island.className = isLarge
+        ? "absolute left-1/2 top-2.5 z-10 h-[11px] w-14 -translate-x-1/2 rounded-full bg-[#090a0e] ring-1 ring-white/10"
+        : "absolute left-1/2 top-1.5 z-10 h-[7px] w-9 -translate-x-1/2 rounded-full bg-[#090a0e] ring-1 ring-white/10";
+
+      var homeBar = document.createElement("div");
+      homeBar.setAttribute("aria-hidden", "true");
+      homeBar.className = isLarge
+        ? "pointer-events-none absolute bottom-1.5 left-1/2 z-10 h-[3px] w-16 -translate-x-1/2 rounded-full bg-white/40"
+        : "pointer-events-none absolute bottom-1 left-1/2 z-10 h-[2px] w-9 -translate-x-1/2 rounded-full bg-white/35";
+
       img.className = "h-full w-full object-cover object-top";
-      frame.appendChild(notch);
+      frame.appendChild(island);
       frame.appendChild(img);
+      frame.appendChild(homeBar);
+      shell.appendChild(frame);
+
+      var shadow = document.createElement("div");
+      shadow.setAttribute("aria-hidden", "true");
+      shadow.className = isLarge
+        ? "mt-3 h-2.5 w-36 rounded-full bg-black/35 blur-md dark:bg-black/60"
+        : "mt-2 h-2 w-20 rounded-full bg-black/30 blur-sm dark:bg-black/55";
+
       stage.innerHTML = "";
-      stage.appendChild(frame);
+      stage.appendChild(shell);
+      stage.appendChild(shadow);
     }
 
     document.querySelectorAll("img[data-showcase-cover]").forEach(function (img) {
