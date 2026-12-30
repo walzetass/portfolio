@@ -94,7 +94,7 @@ const totalSlides = bannerProjects.length;
                             alt={title}
                             loading={idx === 0 ? "eager" : "lazy"}
                             decoding="async"
-                            class="h-full w-full object-cover object-top"
+                            class="h-full w-full bg-[#090a0e] object-contain"
                           />
                           {/* Home Indicator */}
                           <div
@@ -119,14 +119,14 @@ const totalSlides = bannerProjects.length;
                           aria-hidden="true"
                           class="pointer-events-none absolute left-1/2 top-[2px] z-20 hidden h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-white/20 sm:block"
                         ></span>
-                        <div class="aspect-[16/10] w-full overflow-hidden rounded-[6px] bg-background">
+                        <div class="aspect-[16/10] w-full overflow-hidden rounded-[6px] bg-[#090a0e]">
                           <img
                             src={project.cover_url}
                             alt={title}
                             loading={idx === 0 ? "eager" : "lazy"}
                             decoding="async"
                             data-showcase-cover
-                            class="h-full w-full object-cover object-top transition-transform duration-500 group-hover/media:scale-[1.02]"
+                            class="h-full w-full object-contain transition-transform duration-500 group-hover/media:scale-[1.02]"
                           />
                         </div>
                       </div>
@@ -321,7 +321,7 @@ const totalSlides = bannerProjects.length;
                             alt={title}
                             loading="lazy"
                             decoding="async"
-                            class="h-full w-full object-cover object-top"
+                            class="h-full w-full bg-[#090a0e] object-contain"
                           />
                           <div
                             aria-hidden="true"
@@ -339,14 +339,14 @@ const totalSlides = bannerProjects.length;
                       class="relative flex w-full flex-col items-center px-2"
                     >
                       <div class="relative w-full overflow-hidden rounded-t-[11px] border-[5px] border-b-[4px] border-[#1c1e24] bg-[#090a0e] shadow-[0_16px_34px_-12px_rgba(0,0,0,0.55)] ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-[1.02]">
-                        <div class="aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-background">
+                        <div class="aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-[#090a0e]">
                           <img
                             src={project.cover_url}
                             alt={title}
                             loading="lazy"
                             decoding="async"
                             data-showcase-cover
-                            class="h-full w-full object-cover object-top"
+                            class="h-full w-full object-contain"
                           />
                         </div>
                       </div>
@@ -593,7 +593,7 @@ const totalSlides = bannerProjects.length;
         ? "pointer-events-none absolute bottom-1.5 left-1/2 z-10 h-[3px] w-16 -translate-x-1/2 rounded-full bg-white/40"
         : "pointer-events-none absolute bottom-1 left-1/2 z-10 h-[2px] w-9 -translate-x-1/2 rounded-full bg-white/35";
 
-      img.className = "h-full w-full object-cover object-top";
+      img.className = "h-full w-full bg-[#090a0e] object-contain";
       frame.appendChild(island);
       frame.appendChild(img);
       frame.appendChild(homeBar);

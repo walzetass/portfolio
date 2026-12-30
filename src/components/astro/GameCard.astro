@@ -20,13 +20,13 @@ const isPlayable = game.game_status === "playable" || game.game_status === "rele
   >
     {
       game.cover_url ? (
-        <div data-parallax="10" class="h-full w-full scale-[1.06]">
+        <div data-parallax="10" class="h-full w-full">
           <img
             src={game.cover_url}
             alt={title}
             loading="lazy"
             decoding="async"
-            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            class="h-full w-full bg-background object-contain p-1.5 transition-transform duration-300 group-hover:scale-[1.02]"
           />
         </div>
       ) : (
