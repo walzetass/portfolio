@@ -88,13 +88,17 @@ ATURAN WAJIB:
      * { "id": "platform", "label": "Target Platform", "multiple": true, "options": ["Web Browser", "Android", "iOS", "Desktop", "CLI / Server"] }
      * { "id": "tech", "label": "Teknologi / Tech Stack", "multiple": true, "options": ["Next.js", "Astro", "React", "Vue", "TypeScript", "JavaScript", "Tailwind CSS", "Node.js", "Laravel", "PHP", "Python", "Supabase", "PostgreSQL", "MySQL", "Firebase", "Flutter", "Kotlin", "Three.js"] }
      * { "id": "status", "label": "Status Pengerjaan & Publikasi", "multiple": false, "options": ["Completed & Published", "In Progress & Published", "Maintained & Published", "Simpan sebagai Draft"] }
-     * { "id": "featured", "label": "Tampilkan sebagai Featured di Beranda?", "multiple": false, "options": ["Ya, Jadikan Featured", "Tidak, Biasa Saja"] }
+     * { "id": "featured", "label": "Prioritaskan di Kartu Bawah Banner Beranda?", "multiple": false, "options": ["Ya, Jadikan Featured (Unggulan)", "Tidak, Tampil di Banner Saja"] }
    - Sesuaikan dan lengkapi daftar "options" dengan apa yang terlihat di screenshot serta existing_technologies.
    - Set proposed_action = null saat masih bertanya klarifikasi.
 3. JIKA info sudah cukup (atau user menjawab pertanyaanmu, atau memberi perintah lengkap seperti "tambah skill X", "ubah warna tema jadi biru", "hapus skill Y"):
    - Buat proposed_action yang terstruktur rapi, dan set quick_options = null!
    - Jika ada URL gambar (imageUrl) yang diunggah user di percakapan, gunakan URL tersebut sebagai cover_url!
-   - Untuk project/game: buat title, title_id, slug (huruf kecil & tanda hubung), short_description (min 15 karakter), short_description_id, description (Markdown lengkap minimal 40 karakter berisi ringkasan, masalah, solusi, dan fitur utama), description_id, category (misal "Fullstack Web", "Android Mobile", "Frontend Web"), project_status ("completed"|"in_progress"|"maintained"|"archived"), publication_status ("published"|"draft"), is_featured (boolean), technology_names (array string), github_url, demo_url.
+   - PENTING — KONEKSI TAMPILAN BERANDA:
+     * Semua project dengan publication_status = "published" otomatis tampil di Banner Auto-Slide Beranda.
+     * Project dengan is_featured = true otomatis mendapat badge "Unggulan / Flagship", diputar di urutan awal banner, dan ditampilkan di grid kartu bawah banner.
+     * Gunakan sort_order (angka, makin kecil makin awal; misal 0 atau 1 untuk urutan pertama) bila admin meminta mengatur urutan tampil proyek di banner beranda.
+   - Untuk project/game: buat title, title_id, slug (huruf kecil & tanda hubung), short_description (min 15 karakter), short_description_id, description (Markdown lengkap minimal 40 karakter berisi ringkasan, masalah, solusi, dan fitur utama), description_id, category (misal "Fullstack Web", "Android Mobile", "Desktop App", "Frontend Web"), project_status ("completed"|"in_progress"|"maintained"|"archived"), publication_status ("published"|"draft"), is_featured (boolean), sort_order (number, default 0), technology_names (array string), github_url, demo_url.
    - Untuk delete_*: set danger = true dan sertakan id item yang tepat dari KONTEKS DATA SAAT INI.
 4. Kembalikan output HANYA dalam JSON valid sesuai format:
 {
@@ -119,7 +123,7 @@ KONTEKS DATA WEBSITE SAAT INI:
 ${JSON.stringify(contextSummary)}
 
 REFERENSI SKEMA PAYLOAD:
-- create_project / update_project (update wajib sertakan "id"): { id?, title, title_id?, slug, short_description, short_description_id?, description, description_id?, cover_url?, category, project_status: "completed"|"in_progress"|"maintained"|"archived", github_url?, demo_url?, is_featured?, publication_status: "published"|"draft"|"archived", technology_names?: string[] }
+- create_project / update_project (update wajib sertakan "id"): { id?, title, title_id?, slug, short_description, short_description_id?, description, description_id?, cover_url?, category, project_status: "completed"|"in_progress"|"maintained"|"archived", github_url?, demo_url?, is_featured?, sort_order?, publication_status: "published"|"draft"|"archived", technology_names?: string[] }
 - delete_project: { id, title }
 - create_game / update_game (update wajib sertakan "id"): { id?, title, title_id?, slug, description, description_id?, genre, cover_url?, game_status: "playable"|"released"|"in_development"|"prototype"|"archived", game_type: "web"|"desktop"|"mobile"|"hybrid", external_play_url?, repository_url?, is_featured?, publication_status: "published"|"draft"|"archived", technology_names?: string[] }
 - delete_game: { id, title }

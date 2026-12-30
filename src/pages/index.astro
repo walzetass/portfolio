@@ -6,13 +6,13 @@ import FeaturedProjectShowcase from "@/components/astro/FeaturedProjectShowcase.
 import CertificateStack from "@/components/astro/CertificateStack.astro";
 import {
   getFeaturedGames,
-  getFeaturedProjects,
   getPublicLocale,
   getPublicProfile,
   getPublicSiteSettings,
   getPublicSocialLinks,
   getPublishedCertificates,
   getPublishedExperiences,
+  getPublishedProjects,
   getPublishedSkills,
 } from "@/lib/queries/public";
 import { publicDictionary } from "@/lib/i18n/dictionaries";
@@ -26,7 +26,7 @@ const [
   settings,
   socialLinks,
   profile,
-  featuredProjects,
+  allProjectsResult,
   featuredGames,
   skills,
   experiences,
@@ -35,12 +35,15 @@ const [
   getPublicSiteSettings(Astro.cookies, Astro.request),
   getPublicSocialLinks(Astro.cookies, Astro.request),
   getPublicProfile(Astro.cookies, Astro.request),
-  getFeaturedProjects(Astro.cookies, Astro.request, 4),
+  getPublishedProjects(Astro.cookies, Astro.request, { page: 1, pageSize: 50 }),
   getFeaturedGames(Astro.cookies, Astro.request, 3),
   getPublishedSkills(Astro.cookies, Astro.request),
   getPublishedExperiences(Astro.cookies, Astro.request, 3),
   getPublishedCertificates(Astro.cookies, Astro.request),
 ]);
+
+const featuredProjects = allProjectsResult.projects;
+const totalProjectsCount = allProjectsResult.total;
 
 const fullName = profile?.full_name ?? "M. Ihwal Maulana";
 const professionalTitle = profile
@@ -286,7 +289,7 @@ const capabilityGroups = [
               {isId ? "Proyek" : "Projects"}
             </span>
             <div class="mt-3 flex items-baseline justify-between">
-              <span class="text-2xl font-semibold text-foreground">{featuredProjects.length}+</span>
+              <span class="text-2xl font-semibold text-foreground">{totalProjectsCount}</span>
               <span class="font-mono text-xs text-muted-foreground transition-colors group-hover:text-accent">↗</span>
             </div>
           </a>

@@ -114,7 +114,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         demo_url: merged.demo_url ?? null,
         is_featured: Boolean(merged.is_featured),
         publication_status: merged.publication_status ?? "published",
-        sort_order: merged.sort_order ?? 0,
+        sort_order: Number.isFinite(Number(merged.sort_order)) ? Number(merged.sort_order) : 0,
       });
 
       if (!parsed.success) {

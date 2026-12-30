@@ -19,187 +19,291 @@ function isMobileShowcase(project: ProjectWithRelations, title: string): boolean
   return !isExplicitDesktop && mobileCategoryPattern.test(project.category || "");
 }
 
-const [flagship, ...secondary] = projects;
-const secondaryGridClass =
-  secondary.length === 1
-    ? "grid gap-6"
-    : secondary.length === 2
-      ? "grid gap-6 md:grid-cols-12"
-      : "grid gap-6 md:grid-cols-2 lg:grid-cols-3";
+// Sort: featured projects first, preserving sort_order / created_at order from DB
+const bannerProjects = [...projects].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
+
+// Curated cards right below the banner: prioritize featured projects, fill up to 6 from remaining published
+const featuredOnly = bannerProjects.filter((p) => p.is_featured);
+const belowBannerProjects =
+  featuredOnly.length >= 3
+    ? featuredOnly.slice(0, 6)
+    : bannerProjects.slice(0, Math.min(6, bannerProjects.length));
+
+const totalSlides = bannerProjects.length;
 ---
 
-<div class="space-y-6">
-  {/* 01 — Flagship Spotlight Card (Full-Width Horizontal Editorial Split) */}
-  {flagship && (() => {
-    const title = getLocalizedField(flagship, "title", locale);
-    const shortDesc = getLocalizedField(flagship, "short_description", locale);
-    const isMobile = isMobileShowcase(flagship, title);
-    return (
-      <article
-        data-reveal
-        data-spotlight-card
-        class="bento-spotlight-card group overflow-hidden rounded-2xl border border-border bg-surface transition-[border-color,box-shadow] duration-300 hover:border-foreground/30 hover:shadow-[0_14px_38px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_18px_48px_rgba(0,0,0,0.45)]"
-      >
-        <div class="relative z-10 grid lg:grid-cols-12">
-          {/* Visual Mockup Stage */}
-          <a
-            href={`/projects/${flagship.slug}`}
-            class="relative flex items-center justify-center overflow-hidden border-b border-border bg-background/80 p-5 sm:p-7 lg:col-span-7 lg:border-b-0 lg:border-r"
+<div class="space-y-8">
+  {/* 1. Auto-Rotating Full-Width Banner Showcase (ALL published projects) */}
+  {totalSlides > 0 ? (
+    <div
+      data-reveal
+      data-project-banner
+      data-total-slides={String(totalSlides)}
+      class="bento-spotlight-card relative overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.42)]"
+      data-spotlight-card
+    >
+      {/* Top Banner Bar: Counter + Auto-Slide Controls */}
+      <div class="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-border/80 bg-surface/90 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-2.5 font-mono text-xs">
+          <span
+            data-banner-counter
+            class="rounded-md border border-border bg-background px-2.5 py-0.5 font-semibold text-foreground"
           >
-            <span class="pointer-events-none absolute left-4 top-4 z-20 rounded-md border border-border/80 bg-surface/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground backdrop-blur-sm">
-              01
+            01 / {String(totalSlides).padStart(2, "0")}
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+            <span data-banner-live-dot class="h-1.5 w-1.5 animate-pulse rounded-full bg-accent"></span>
+            <span class="hidden sm:inline">
+              {isId ? "Semua Proyek · Auto-Slide" : "All Projects · Auto-Slide"}
             </span>
+            <span class="sm:hidden">Auto-Slide</span>
+          </span>
+        </div>
 
-            {flagship.cover_url ? (
-              isMobile ? (
-                <div class="relative flex w-full items-center justify-center py-2">
-                  <div
-                    aria-hidden="true"
-                    class="pointer-events-none absolute h-48 w-48 rounded-full bg-accent/15 blur-3xl"
-                  ></div>
-                  <div
-                    data-parallax="12"
-                    class="relative w-[170px] sm:w-[195px] aspect-[9/19] overflow-hidden rounded-[26px] border-[4px] border-foreground/20 bg-surface shadow-xl transition-transform duration-300 group-hover:scale-[1.03]"
-                  >
-                    <div aria-hidden="true" class="absolute left-1/2 top-2 z-10 h-1.5 w-12 -translate-x-1/2 rounded-full bg-foreground/25"></div>
-                    <img
-                      src={flagship.cover_url}
-                      alt={title}
-                      loading="eager"
-                      decoding="async"
-                      class="h-full w-full object-cover object-top"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div
-                  data-showcase-stage
-                  class="w-full overflow-hidden rounded-xl border border-border/90 bg-surface shadow-lg transition-transform duration-300 group-hover:scale-[1.015]"
-                >
-                  {/* Minimal Desktop/Browser Window Chrome */}
-                  <div class="flex items-center gap-2 border-b border-border/80 bg-surface/95 px-3.5 py-2">
-                    <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
-                    <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
-                    <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
-                    <span class="ml-2 truncate rounded bg-background/80 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-                      {flagship.slug}
-                    </span>
-                  </div>
-                  <div class="aspect-[16/10] w-full overflow-hidden bg-background">
-                    <div data-parallax="12" data-showcase-inner class="h-full w-full scale-[1.05]">
-                      <img
-                        src={flagship.cover_url}
-                        alt={title}
-                        loading="eager"
-                        decoding="async"
-                        data-showcase-cover
-                        class="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
-                      />
+        {totalSlides > 1 ? (
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-banner-toggle
+              aria-label={isId ? "Jeda atau lanjutkan auto-slide" : "Pause or resume auto-slide"}
+              title={isId ? "Jeda / Lanjutkan" : "Pause / Play"}
+              class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-background font-mono text-[11px] text-foreground transition-colors hover:border-accent/60 hover:text-accent"
+            >
+              ❚❚
+            </button>
+            <button
+              type="button"
+              data-banner-prev
+              aria-label={isId ? "Proyek sebelumnya" : "Previous project"}
+              class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-background font-mono text-xs text-foreground transition-colors hover:border-accent/60 hover:text-accent"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              data-banner-next
+              aria-label={isId ? "Proyek berikutnya" : "Next project"}
+              class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-background font-mono text-xs text-foreground transition-colors hover:border-accent/60 hover:text-accent"
+            >
+              →
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Stacked Grid Slides (zero height jump across slides) */}
+      <div data-banner-stage class="relative z-10 grid">
+        {bannerProjects.map((project, idx) => {
+          const title = getLocalizedField(project, "title", locale);
+          const shortDesc = getLocalizedField(project, "short_description", locale);
+          const isMobile = isMobileShowcase(project, title);
+          const orderNum = String(idx + 1).padStart(2, "0");
+          const active = idx === 0;
+
+          return (
+            <article
+              data-banner-slide={String(idx)}
+              aria-hidden={active ? "false" : "true"}
+              class:list={[
+                "col-start-1 row-start-1 grid transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:grid-cols-12",
+                active
+                  ? "z-10 translate-x-0 opacity-100 pointer-events-auto"
+                  : "z-0 translate-x-4 opacity-0 pointer-events-none",
+              ]}
+            >
+              {/* Left: Visual Device Mockup Stage */}
+              <a
+                href={`/projects/${project.slug}`}
+                class="group/media relative flex items-center justify-center overflow-hidden border-b border-border bg-background/80 p-5 sm:p-7 lg:col-span-7 lg:border-b-0 lg:border-r"
+              >
+                <span class="pointer-events-none absolute left-4 top-4 z-20 rounded-md border border-border/80 bg-surface/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground backdrop-blur-sm">
+                  {orderNum}
+                </span>
+
+                {project.cover_url ? (
+                  isMobile ? (
+                    <div class="relative flex w-full items-center justify-center py-2">
+                      <div
+                        aria-hidden="true"
+                        class="pointer-events-none absolute h-48 w-48 rounded-full bg-accent/15 blur-3xl"
+                      ></div>
+                      <div class="relative w-[165px] sm:w-[190px] aspect-[9/19] overflow-hidden rounded-[26px] border-[4px] border-foreground/20 bg-surface shadow-xl transition-transform duration-300 group-hover/media:scale-[1.03]">
+                        <div
+                          aria-hidden="true"
+                          class="absolute left-1/2 top-2 z-10 h-1.5 w-12 -translate-x-1/2 rounded-full bg-foreground/25"
+                        ></div>
+                        <img
+                          src={project.cover_url}
+                          alt={title}
+                          loading={idx === 0 ? "eager" : "lazy"}
+                          decoding="async"
+                          class="h-full w-full object-cover object-top"
+                        />
+                      </div>
                     </div>
+                  ) : (
+                    <div
+                      data-showcase-stage
+                      class="w-full overflow-hidden rounded-xl border border-border/90 bg-surface shadow-lg transition-transform duration-300 group-hover/media:scale-[1.015]"
+                    >
+                      <div class="flex items-center gap-2 border-b border-border/80 bg-surface/95 px-3.5 py-2">
+                        <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
+                        <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
+                        <span class="h-2 w-2 rounded-full bg-foreground/20"></span>
+                        <span class="ml-2 truncate rounded bg-background/80 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                          {project.slug}
+                        </span>
+                      </div>
+                      <div class="aspect-[16/10] w-full overflow-hidden bg-background">
+                        <img
+                          src={project.cover_url}
+                          alt={title}
+                          loading={idx === 0 ? "eager" : "lazy"}
+                          decoding="async"
+                          data-showcase-cover
+                          class="h-full w-full object-cover object-top transition-transform duration-300 group-hover/media:scale-[1.02]"
+                        />
+                      </div>
+                    </div>
+                  )
+                ) : (
+                  <div class="flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-dashed border-border bg-background font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                    {project.category}
                   </div>
-                </div>
-              )
-            ) : (
-              <div class="flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-dashed border-border bg-background font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                {flagship.category}
-              </div>
-            )}
-          </a>
-
-          {/* Editorial Details Column */}
-          <div class="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-5">
-            <div class="space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider">
-                <span class="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-0.5 font-semibold text-accent">
-                  <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-                  <span>{isId ? "UNGGULAN" : "FLAGSHIP"}</span>
-                </span>
-                <span class="rounded-md border border-border bg-background/75 px-2 py-0.5 text-[10px] text-muted-foreground">
-                  {flagship.category} · {flagship.project_status.replace(/_/g, " ")}
-                </span>
-              </div>
-
-              <a href={`/projects/${flagship.slug}`} class="block">
-                <h3 class="text-2xl font-semibold tracking-tight text-foreground transition-colors group-hover:text-accent sm:text-3xl">
-                  {title}
-                </h3>
+                )}
               </a>
 
-              <p class="line-clamp-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {shortDesc}
-              </p>
+              {/* Right: Project Details */}
+              <div class="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-5">
+                <div class="space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider">
+                    {project.is_featured ? (
+                      <span class="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/10 px-2.5 py-0.5 font-semibold text-accent">
+                        <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+                        <span>{isId ? "UNGGULAN" : "FLAGSHIP"}</span>
+                      </span>
+                    ) : (
+                      <span class="rounded-md border border-border bg-background/75 px-2.5 py-0.5 text-muted-foreground">
+                        {isId ? "PROYEK" : "PROJECT"} #{orderNum}
+                      </span>
+                    )}
+                    <span class="rounded-md border border-border bg-background/75 px-2 py-0.5 text-[10px] text-muted-foreground">
+                      {project.category} · {project.project_status.replace(/_/g, " ")}
+                    </span>
+                  </div>
 
-              {flagship.technologies && flagship.technologies.length > 0 ? (
-                <div class="flex flex-wrap gap-1.5 pt-1">
-                  {flagship.technologies.slice(0, 6).map((tech) => (
-                    <span class="inline-flex items-center rounded-md border border-border/80 bg-background/80 px-2.5 py-1 font-mono text-[11px] font-medium text-foreground/90">
-                      {tech.name}
-                    </span>
-                  ))}
-                  {flagship.technologies.length > 6 ? (
-                    <span class="inline-flex items-center rounded-md border border-border/60 bg-background/50 px-2 py-1 font-mono text-[11px] text-muted-foreground">
-                      +{flagship.technologies.length - 6}
-                    </span>
+                  <a href={`/projects/${project.slug}`} class="block">
+                    <h3 class="text-2xl font-semibold tracking-tight text-foreground transition-colors hover:text-accent sm:text-3xl">
+                      {title}
+                    </h3>
+                  </a>
+
+                  <p class="line-clamp-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                    {shortDesc}
+                  </p>
+
+                  {project.technologies && project.technologies.length > 0 ? (
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                      {project.technologies.slice(0, 6).map((tech) => (
+                        <span class="inline-flex items-center rounded-md border border-border/80 bg-background/80 px-2.5 py-1 font-mono text-[11px] font-medium text-foreground/90">
+                          {tech.name}
+                        </span>
+                      ))}
+                      {project.technologies.length > 6 ? (
+                        <span class="inline-flex items-center rounded-md border border-border/60 bg-background/50 px-2 py-1 font-mono text-[11px] text-muted-foreground">
+                          +{project.technologies.length - 6}
+                        </span>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
-              ) : null}
-            </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-5">
-              <a
-                href={`/projects/${flagship.slug}`}
-                class="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground transition-[transform,opacity] duration-200 hover:-translate-y-0.5 hover:opacity-95"
-              >
-                <span>{isId ? "Lihat Detail" : "View Case Study"}</span>
-                <span>→</span>
-              </a>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-5">
+                  <a
+                    href={`/projects/${project.slug}`}
+                    class="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 font-mono text-xs font-semibold uppercase tracking-wider text-accent-foreground transition-[transform,opacity] duration-200 hover:-translate-y-0.5 hover:opacity-95"
+                  >
+                    <span>{isId ? "Lihat Detail" : "View Case Study"}</span>
+                    <span>→</span>
+                  </a>
 
-              <div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
-                {flagship.github_url ? (
-                  <a
-                    href={flagship.github_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="transition-colors hover:text-foreground"
-                  >
-                    GitHub ↗
-                  </a>
-                ) : null}
-                {flagship.demo_url ? (
-                  <a
-                    href={flagship.demo_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="transition-colors hover:text-foreground"
-                  >
-                    Demo ↗
-                  </a>
-                ) : null}
+                  <div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
+                    {project.github_url ? (
+                      <a
+                        href={project.github_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="transition-colors hover:text-foreground"
+                      >
+                        GitHub ↗
+                      </a>
+                    ) : null}
+                    {project.demo_url ? (
+                      <a
+                        href={project.demo_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="transition-colors hover:text-foreground"
+                      >
+                        Demo ↗
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
               </div>
-            </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {/* Bottom Progress Bar + Quick Project Selector Strip */}
+      {totalSlides > 1 ? (
+        <div class="relative z-20 border-t border-border/80 bg-surface/90">
+          <div class="h-[2px] w-full bg-border/50">
+            <div
+              data-banner-progress
+              class="h-full w-0 bg-accent transition-[width] duration-100 ease-linear"
+            ></div>
+          </div>
+          <div data-banner-tabs-wrap class="flex items-center gap-1.5 overflow-x-auto px-4 py-2.5 sm:px-6">
+            {bannerProjects.map((project, idx) => {
+              const title = getLocalizedField(project, "title", locale);
+              return (
+                <button
+                  type="button"
+                  data-banner-tab={String(idx)}
+                  class:list={[
+                    "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors",
+                    idx === 0
+                      ? "border-accent/60 bg-accent/12 text-foreground font-semibold"
+                      : "border-border/70 bg-background/60 text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+                  ]}
+                >
+                  <span class="opacity-65">{String(idx + 1).padStart(2, "0")}</span>
+                  <span class="max-w-[140px] truncate">{title}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
-      </article>
-    );
-  })()}
+      ) : null}
+    </div>
+  ) : null}
 
-  {/* 02–04 — Bento Mockup Row */}
-  {secondary.length > 0 ? (
-    <div class={secondaryGridClass}>
-      {secondary.map((project, idx) => {
-        const orderNumber = String(idx + 2).padStart(2, "0");
+  {/* 2. Highlight Project Cards Underneath the Banner */}
+  {belowBannerProjects.length > 0 ? (
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {belowBannerProjects.map((project, idx) => {
+        const orderNumber = String(idx + 1).padStart(2, "0");
         const title = getLocalizedField(project, "title", locale);
         const shortDesc = getLocalizedField(project, "short_description", locale);
         const isMobile = isMobileShowcase(project, title);
-        const spanClass =
-          secondary.length === 2 ? (idx === 0 ? "md:col-span-7" : "md:col-span-5") : "";
         return (
           <div
             data-reveal
-            data-delay={String((idx + 1) * 80)}
-            data-parallax={idx % 2 === 1 ? "14" : "-6"}
+            data-delay={String((idx % 3) * 75)}
+            data-parallax={idx % 3 === 1 ? "12" : idx % 3 === 2 ? "-6" : "0"}
             data-parallax-desktop-only="true"
-            class={spanClass}
           >
             <article
               data-spotlight-card
@@ -220,7 +324,10 @@ const secondaryGridClass =
                         data-parallax="10"
                         class="relative h-full aspect-[9/19] overflow-hidden rounded-[18px] border-[3px] border-foreground/20 bg-surface shadow-md transition-transform duration-300 group-hover:scale-[1.04]"
                       >
-                        <div aria-hidden="true" class="absolute left-1/2 top-1.5 z-10 h-1 w-8 -translate-x-1/2 rounded-full bg-foreground/25"></div>
+                        <div
+                          aria-hidden="true"
+                          class="absolute left-1/2 top-1.5 z-10 h-1 w-8 -translate-x-1/2 rounded-full bg-foreground/25"
+                        ></div>
                         <img
                           src={project.cover_url}
                           alt={title}
@@ -354,7 +461,152 @@ const secondaryGridClass =
       });
     }
 
-    // 2. Runtime portrait adaptation if a non-mobile category happens to use a portrait screenshot
+    // 2. Auto-rotating Banner Controller
+    document.querySelectorAll("[data-project-banner]").forEach(function (banner) {
+      var slides = Array.prototype.slice.call(banner.querySelectorAll("[data-banner-slide]"));
+      var tabs = Array.prototype.slice.call(banner.querySelectorAll("[data-banner-tab]"));
+      var tabsWrap = banner.querySelector("[data-banner-tabs-wrap]");
+      var counter = banner.querySelector("[data-banner-counter]");
+      var progress = banner.querySelector("[data-banner-progress]");
+      var toggleBtn = banner.querySelector("[data-banner-toggle]");
+      var prevBtn = banner.querySelector("[data-banner-prev]");
+      var nextBtn = banner.querySelector("[data-banner-next]");
+      var liveDot = banner.querySelector("[data-banner-live-dot]");
+      var stage = banner.querySelector("[data-banner-stage]");
+
+      var total = slides.length;
+      if (total <= 1) return;
+
+      var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var current = 0;
+      var pausedByUser = reducedMotion;
+      var hovered = false;
+      var inView = true;
+      var DURATION = 5500;
+      var elapsed = 0;
+      var lastTick = performance.now();
+
+      function updateUI() {
+        slides.forEach(function (slide, idx) {
+          var isAct = idx === current;
+          slide.setAttribute("aria-hidden", isAct ? "false" : "true");
+          if (isAct) {
+            slide.classList.remove("z-0", "translate-x-4", "opacity-0", "pointer-events-none");
+            slide.classList.add("z-10", "translate-x-0", "opacity-100", "pointer-events-auto");
+          } else {
+            slide.classList.remove("z-10", "translate-x-0", "opacity-100", "pointer-events-auto");
+            slide.classList.add("z-0", "translate-x-4", "opacity-0", "pointer-events-none");
+          }
+        });
+
+        tabs.forEach(function (tab, idx) {
+          var isAct = idx === current;
+          if (isAct) {
+            tab.classList.remove("border-border/70", "bg-background/60", "text-muted-foreground");
+            tab.classList.add("border-accent/60", "bg-accent/12", "text-foreground", "font-semibold");
+            if (tabsWrap) {
+              var targetLeft = tab.offsetLeft - tabsWrap.clientWidth / 2 + tab.clientWidth / 2;
+              tabsWrap.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+            }
+          } else {
+            tab.classList.remove("border-accent/60", "bg-accent/12", "text-foreground", "font-semibold");
+            tab.classList.add("border-border/70", "bg-background/60", "text-muted-foreground");
+          }
+        });
+
+        if (counter) {
+          counter.textContent =
+            String(current + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0");
+        }
+      }
+
+      function goTo(index) {
+        current = ((index % total) + total) % total;
+        elapsed = 0;
+        if (progress) progress.style.width = "0%";
+        updateUI();
+      }
+
+      function syncToggleVisual() {
+        if (toggleBtn) toggleBtn.textContent = pausedByUser ? "▶" : "❚❚";
+        if (liveDot) {
+          liveDot.classList.toggle("animate-pulse", !pausedByUser);
+          liveDot.classList.toggle("opacity-40", pausedByUser);
+        }
+      }
+
+      if (prevBtn) prevBtn.addEventListener("click", function () { goTo(current - 1); });
+      if (nextBtn) nextBtn.addEventListener("click", function () { goTo(current + 1); });
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", function () {
+          pausedByUser = !pausedByUser;
+          lastTick = performance.now();
+          syncToggleVisual();
+        });
+      }
+      tabs.forEach(function (tab, idx) {
+        tab.addEventListener("click", function () { goTo(idx); });
+      });
+
+      banner.addEventListener("mouseenter", function () { hovered = true; });
+      banner.addEventListener("mouseleave", function () {
+        hovered = false;
+        lastTick = performance.now();
+      });
+
+      // Touch swipe support on banner
+      if (stage) {
+        var sx = 0;
+        var sy = 0;
+        var swiping = false;
+        stage.addEventListener("pointerdown", function (e) {
+          sx = e.clientX;
+          sy = e.clientY;
+          swiping = true;
+        }, { passive: true });
+        stage.addEventListener("pointerup", function (e) {
+          if (!swiping) return;
+          swiping = false;
+          var dx = e.clientX - sx;
+          var dy = e.clientY - sy;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            goTo(dx < 0 ? current + 1 : current - 1);
+          }
+        }, { passive: true });
+        stage.addEventListener("pointercancel", function () { swiping = false; }, { passive: true });
+      }
+
+      if ("IntersectionObserver" in window) {
+        var obs = new IntersectionObserver(
+          function (entries) {
+            inView = entries[0] ? entries[0].isIntersecting : true;
+            lastTick = performance.now();
+          },
+          { threshold: 0.15 }
+        );
+        obs.observe(banner);
+      }
+
+      syncToggleVisual();
+
+      function tick(now) {
+        var dt = Math.min(120, now - lastTick);
+        lastTick = now;
+        if (!pausedByUser && !hovered && inView && !document.hidden) {
+          elapsed += dt;
+          if (progress) {
+            progress.style.width = Math.min(100, (elapsed / DURATION) * 100).toFixed(1) + "%";
+          }
+          if (elapsed >= DURATION) {
+            goTo(current + 1);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+
+    // 3. Runtime portrait adaptation if a non-mobile category happens to use a portrait screenshot
     function adaptPortraitShowcase(img) {
       if (!img || !img.naturalWidth || !img.naturalHeight) return;
       if (img.naturalHeight <= img.naturalWidth * 1.15) return;
