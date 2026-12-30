@@ -2,7 +2,7 @@
 import PublicLayout from "@/layouts/PublicLayout.astro";
 import Icon from "@/components/astro/Icon.astro";
 import SectionHeading from "@/components/astro/SectionHeading.astro";
-import ProjectCard from "@/components/astro/ProjectCard.astro";
+import FeaturedProjectShowcase from "@/components/astro/FeaturedProjectShowcase.astro";
 import CertificateStack from "@/components/astro/CertificateStack.astro";
 import {
   getFeaturedGames,
@@ -342,22 +342,11 @@ const capabilityGroups = [
       </div>
       {
         featuredProjects.length > 0 ? (
-          <div class="grid gap-6 md:grid-cols-2">
-            {featuredProjects.map((project, idx) => (
-              <div
-                data-reveal
-                data-delay={String(idx * 90)}
-                data-parallax={idx % 2 === 1 ? "16" : "-8"}
-                data-parallax-desktop-only="true"
-              >
-                <ProjectCard project={project} locale={locale} />
-              </div>
-            ))}
-          </div>
+          <FeaturedProjectShowcase projects={featuredProjects} locale={locale} />
         ) : (
           <div
             data-reveal
-            class="rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted-foreground"
+            class="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted-foreground"
           >
             No featured projects published yet.
           </div>

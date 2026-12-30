@@ -409,3 +409,30 @@ html.venom-transitioning::view-transition-new(root) {
     transition: opacity 150ms ease !important;
   }
 }
+
+/* Subtle Pointer Spotlight for Featured Showcase Cards */
+.bento-spotlight-card {
+  position: relative;
+}
+
+.bento-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--sx, 50%) var(--sy, 50%),
+    color-mix(in srgb, var(--accent) 11%, transparent),
+    transparent 65%
+  );
+  transition: opacity 260ms ease;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .bento-spotlight-card:hover::before {
+    opacity: 1;
+  }
+}
