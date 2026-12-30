@@ -1,0 +1,345 @@
+---
+import { getLocalizedField } from "@/lib/utils";
+import type { Certificate, Locale } from "@/types/database";
+
+interface Props {
+  certificates: Certificate[];
+  locale: Locale;
+  stackId?: string;
+}
+
+const { certificates, locale, stackId = "cert-stack" } = Astro.props;
+const isId = locale === "id";
+const total = certificates.length;
+---
+
+<div
+  data-cert-stack={stackId}
+  data-total={String(total)}
+  class="space-y-4 select-none"
+>
+  <!-- Top Bar: Counter + Navigation Controls -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 font-mono text-xs text-muted-foreground">
+      <span
+        data-stack-counter
+        class="rounded-md border border-border bg-surface px-2.5 py-1 font-semibold text-foreground"
+      >
+        01 / {String(total).padStart(2, "0")}
+      </span>
+      <span class="hidden sm:inline">
+        {isId ? "Klik kartu di samping atau geser untuk melihat semua" : "Click side cards or swipe to browse all"}
+      </span>
+      <span class="sm:hidden">
+        {isId ? "Geser / tap kartu samping" : "Swipe / tap side cards"}
+      </span>
+    </div>
+
+    {total > 1 ? (
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          data-stack-prev
+          aria-label={isId ? "Sertifikat sebelumnya" : "Previous certificate"}
+          class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface font-mono text-xs text-foreground transition-colors hover:border-accent/60 hover:text-accent"
+        >
+          ←
+        </button>
+        <button
+          type="button"
+          data-stack-next
+          aria-label={isId ? "Sertifikat berikutnya" : "Next certificate"}
+          class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface font-mono text-xs text-foreground transition-colors hover:border-accent/60 hover:text-accent"
+        >
+          →
+        </button>
+      </div>
+    ) : null}
+  </div>
+
+  <!-- Cascading Stair-Deck Stage -->
+  <div
+    data-stack-stage
+    tabindex="0"
+    role="region"
+    aria-roledescription="carousel"
+    aria-label={isId ? "Tumpukan sertifikat interaktif" : "Interactive certificate stack"}
+    class="relative h-[390px] w-full overflow-hidden rounded-2xl border border-border/60 bg-surface/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-[440px]"
+    style="perspective: 1200px;"
+  >
+    {certificates.map((cert, idx) => {
+      const certTitle = getLocalizedField(cert, "title", locale);
+      const isPdf = cert.file_url?.toLowerCase().endsWith(".pdf");
+      return (
+        <article
+          data-stack-card
+          data-index={String(idx)}
+          data-active={idx === 0 ? "true" : "false"}
+          class="cert-stack-card group flex w-[264px] flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface sm:w-[350px] md:w-[390px]"
+        >
+          <div>
+            {cert.file_url && !isPdf ? (
+              <button
+                type="button"
+                data-lightbox-src={cert.file_url}
+                data-lightbox-alt={certTitle}
+                class="cert-card-interactive relative block aspect-[16/10] w-full cursor-zoom-in overflow-hidden border-b border-border bg-background"
+              >
+                <img
+                  src={cert.file_url}
+                  alt={certTitle}
+                  loading={idx < 3 ? "eager" : "lazy"}
+                  decoding="async"
+                  draggable="false"
+                  class="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+                <span class="pointer-events-none absolute bottom-2.5 right-2.5 rounded-md border border-border/80 bg-background/85 px-2 py-0.5 font-mono text-[10px] text-foreground opacity-90 backdrop-blur-sm">
+                  {isId ? "Perbesar ↗" : "Inspect ↗"}
+                </span>
+              </button>
+            ) : (
+              <div class="flex aspect-[16/10] w-full items-center justify-center border-b border-border bg-background font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                {isPdf ? "PDF Credential" : cert.issuer}
+              </div>
+            )}
+
+            <div class="space-y-2 p-4 sm:p-5">
+              <div class="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                <span class="truncate">{cert.issuer}</span>
+                <span class="shrink-0 rounded-md border border-border bg-background/75 px-2 py-0.5 text-[10px]">
+                  {cert.issue_date}
+                </span>
+              </div>
+              <h3 class="line-clamp-2 text-sm font-semibold leading-snug text-foreground sm:text-base">
+                {certTitle}
+              </h3>
+              {cert.credential_id ? (
+                <p class="truncate font-mono text-[11px] text-muted-foreground" title={cert.credential_id}>
+                  ID: {cert.credential_id}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          {cert.credential_url || (cert.file_url && isPdf) ? (
+            <div class="cert-card-interactive flex flex-wrap items-center gap-3 border-t border-border/80 px-4 py-3 font-mono text-xs sm:px-5">
+              {cert.credential_url ? (
+                <a
+                  href={cert.credential_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                >
+                  <span>{isId ? "Verifikasi Kredensial" : "Verify Credential"}</span>
+                  <span>↗</span>
+                </a>
+              ) : null}
+              {cert.file_url && isPdf ? (
+                <a
+                  href={cert.file_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                >
+                  <span>PDF</span>
+                  <span>↗</span>
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+        </article>
+      );
+    })}
+  </div>
+
+  <!-- Interactive Dot / Stepper Bar -->
+  {total > 1 ? (
+    <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+      {certificates.map((cert, idx) => (
+        <button
+          type="button"
+          data-stack-dot={String(idx)}
+          aria-label={`${isId ? "Pilih sertifikat" : "Select certificate"} ${idx + 1}: ${getLocalizedField(cert, "title", locale)}`}
+          class:list={[
+            "h-2 cursor-pointer rounded-full transition-all duration-200",
+            idx === 0 ? "w-6 bg-accent" : "w-2 bg-border hover:bg-muted-foreground/60",
+          ]}
+        ></button>
+      ))}
+    </div>
+  ) : null}
+</div>
+
+<script is:inline>
+  (function () {
+    if (window.__certStackInitialized) return;
+    window.__certStackInitialized = true;
+
+    function setupStack(root) {
+      var cards = Array.prototype.slice.call(root.querySelectorAll("[data-stack-card]"));
+      var dots = Array.prototype.slice.call(root.querySelectorAll("[data-stack-dot]"));
+      var counter = root.querySelector("[data-stack-counter]");
+      var stage = root.querySelector("[data-stack-stage]");
+      var prevBtn = root.querySelector("[data-stack-prev]");
+      var nextBtn = root.querySelector("[data-stack-next]");
+      var total = cards.length;
+      if (total === 0) return;
+
+      var active = 0;
+
+      function getRelativeOffset(index) {
+        if (total <= 3) {
+          return index - active;
+        }
+        var diff = index - active;
+        var half = Math.floor(total / 2);
+        if (diff > half) diff -= total;
+        if (diff < -half) diff += total;
+        return diff;
+      }
+
+      function render() {
+        var stageW = stage ? stage.clientWidth : window.innerWidth;
+        var isMobile = stageW < 640;
+        var isTablet = stageW >= 640 && stageW < 960;
+        var maxVisible = isMobile ? 2 : isTablet ? 3 : 4;
+
+        var firstStepX = isMobile ? 42 : isTablet ? 95 : 132;
+        var extraStepX = isMobile ? 26 : isTablet ? 58 : 74;
+        var stairStepY = isMobile ? 12 : 16;
+
+        for (var i = 0; i < total; i++) {
+          var card = cards[i];
+          var rel = getRelativeOffset(i);
+          var abs = Math.abs(rel);
+          var isCurrent = rel === 0;
+
+          card.setAttribute("data-active", isCurrent ? "true" : "false");
+
+          if (abs > maxVisible) {
+            var hiddenSign = rel >= 0 ? 1 : -1;
+            var hiddenX = hiddenSign * (firstStepX + maxVisible * extraStepX);
+            var hiddenY = (maxVisible + 1) * stairStepY - 12;
+            card.style.transform =
+              "translate3d(calc(-50% + " +
+              hiddenX +
+              "px), calc(-50% + " +
+              hiddenY +
+              "px), 0) scale(0.68)";
+            card.style.opacity = "0";
+            card.style.zIndex = "1";
+            card.style.pointerEvents = "none";
+            card.setAttribute("aria-hidden", "true");
+            continue;
+          }
+
+          var sign = rel === 0 ? 0 : rel > 0 ? 1 : -1;
+          var tx = rel === 0 ? 0 : sign * (firstStepX + (abs - 1) * extraStepX);
+          // Active card stands higher & prominent (-14px); each stacked step cascades downward like stairs
+          var ty = rel === 0 ? -14 : abs * stairStepY - 6;
+          var scale = Math.max(0.7, 1 - abs * 0.085);
+          var rotY = rel === 0 ? 0 : -sign * Math.min(10, 4 + abs * 2);
+          var opacity = isCurrent ? 1 : Math.max(0.38, 0.9 - (abs - 1) * 0.17);
+          var z = 50 - abs * 6 + (rel > 0 ? 1 : 0);
+
+          card.style.transform =
+            "translate3d(calc(-50% + " +
+            tx +
+            "px), calc(-50% + " +
+            ty +
+            "px), 0) scale(" +
+            scale.toFixed(3) +
+            ") rotateY(" +
+            rotY +
+            "deg)";
+          card.style.opacity = opacity.toFixed(2);
+          card.style.zIndex = String(z);
+          card.style.pointerEvents = "auto";
+          card.setAttribute("aria-hidden", isCurrent ? "false" : "true");
+        }
+
+        if (counter) {
+          var curStr = String(active + 1).padStart(2, "0");
+          var totStr = String(total).padStart(2, "0");
+          counter.textContent = curStr + " / " + totStr;
+        }
+
+        dots.forEach(function (dot, idx) {
+          if (idx === active) {
+            dot.classList.remove("w-2", "bg-border");
+            dot.classList.add("w-6", "bg-accent");
+          } else {
+            dot.classList.remove("w-6", "bg-accent");
+            dot.classList.add("w-2", "bg-border");
+          }
+        });
+      }
+
+      function goTo(nextIndex) {
+        active = ((nextIndex % total) + total) % total;
+        render();
+      }
+
+      cards.forEach(function (card, idx) {
+        card.addEventListener("click", function () {
+          if (idx !== active) {
+            goTo(idx);
+          }
+        });
+      });
+
+      dots.forEach(function (dot, idx) {
+        dot.addEventListener("click", function () {
+          goTo(idx);
+        });
+      });
+
+      if (prevBtn) prevBtn.addEventListener("click", function () { goTo(active - 1); });
+      if (nextBtn) nextBtn.addEventListener("click", function () { goTo(active + 1); });
+
+      if (stage) {
+        stage.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            goTo(active - 1);
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            goTo(active + 1);
+          }
+        });
+
+        var startX = 0;
+        var startY = 0;
+        var tracking = false;
+        stage.addEventListener("pointerdown", function (e) {
+          startX = e.clientX;
+          startY = e.clientY;
+          tracking = true;
+        }, { passive: true });
+        stage.addEventListener("pointerup", function (e) {
+          if (!tracking) return;
+          tracking = false;
+          var dx = e.clientX - startX;
+          var dy = e.clientY - startY;
+          if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            goTo(dx < 0 ? active + 1 : active - 1);
+          }
+        }, { passive: true });
+        stage.addEventListener("pointercancel", function () { tracking = false; }, { passive: true });
+      }
+
+      window.addEventListener("resize", render, { passive: true });
+      render();
+    }
+
+    function boot() {
+      document.querySelectorAll("[data-cert-stack]").forEach(setupStack);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", boot, { once: true });
+    } else {
+      boot();
+    }
+  })();
+</script>

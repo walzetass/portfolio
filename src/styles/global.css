@@ -374,3 +374,38 @@ html.venom-transitioning::view-transition-new(root) {
     will-change: auto;
   }
 }
+
+/* Cascading Stair-Deck Certificate Stack */
+.cert-stack-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 360ms ease,
+    border-color 250ms ease,
+    box-shadow 300ms ease;
+  will-change: transform, opacity;
+}
+
+.cert-stack-card[data-active="false"] {
+  cursor: pointer;
+}
+
+.cert-stack-card[data-active="false"] .cert-card-interactive {
+  pointer-events: none;
+}
+
+.cert-stack-card[data-active="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: 0 22px 50px -16px rgba(0, 0, 0, 0.28), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.dark .cert-stack-card[data-active="true"] {
+  box-shadow: 0 24px 60px -14px rgba(0, 0, 0, 0.65), 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cert-stack-card {
+    transition: opacity 150ms ease !important;
+  }
+}

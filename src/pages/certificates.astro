@@ -1,13 +1,13 @@
 ---
 import PublicLayout from "@/layouts/PublicLayout.astro";
 import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import CertificateStack from "@/components/astro/CertificateStack.astro";
 import {
   getPublicLocale,
   getPublicSiteSettings,
   getPublicSocialLinks,
   getPublishedCertificates,
 } from "@/lib/queries/public";
-import { getLocalizedField } from "@/lib/utils";
 
 const search = Astro.url.searchParams.get("search") ?? "";
 const locale = getPublicLocale(Astro.cookies);
@@ -80,127 +80,12 @@ const [settings, socialLinks, certificates] = await Promise.all([
               : "No certificates published yet."}
         </div>
       ) : (
-        <div data-reveal class="space-y-3">
-          <div class="flex items-center justify-between gap-3">
-            <span class="font-mono text-xs text-muted-foreground">
-              {certificates.length} {isId ? "sertifikat · Geser ke samping →" : "certificates · Scroll sideways →"}
-            </span>
-            <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                data-scroll-target="page-cert-track"
-                data-scroll-dir="-1"
-                aria-label={isId ? "Geser sertifikat ke kiri" : "Scroll certificates left"}
-                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface font-mono text-xs text-foreground transition-colors hover:border-accent/60 hover:text-accent"
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                data-scroll-target="page-cert-track"
-                data-scroll-dir="1"
-                aria-label={isId ? "Geser sertifikat ke kanan" : "Scroll certificates right"}
-                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface font-mono text-xs text-foreground transition-colors hover:border-accent/60 hover:text-accent"
-              >
-                →
-              </button>
-            </div>
-          </div>
-
-          <div
-            id="page-cert-track"
-            class="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 scroll-smooth"
-          >
-            {certificates.map((cert) => {
-              const title = getLocalizedField(cert, "title", locale);
-              const isPdf = cert.file_url?.toLowerCase().endsWith(".pdf");
-              return (
-                <article
-                  class="group flex w-[285px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_10px_28px_rgba(0,0,0,0.32)] sm:w-[340px] lg:w-[370px]"
-                >
-                  <div>
-                    {cert.file_url && !isPdf ? (
-                      <button
-                        type="button"
-                        data-lightbox-src={cert.file_url}
-                        data-lightbox-alt={title}
-                        class="relative block aspect-[16/10] w-full cursor-zoom-in overflow-hidden border-b border-border bg-background"
-                      >
-                        <img
-                          src={cert.file_url}
-                          alt={title}
-                          loading="lazy"
-                          decoding="async"
-                          class="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                        <span class="pointer-events-none absolute bottom-2.5 right-2.5 rounded-md border border-border/80 bg-background/85 px-2 py-0.5 font-mono text-[10px] text-foreground opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
-                          {isId ? "Perbesar ↗" : "Inspect ↗"}
-                        </span>
-                      </button>
-                    ) : null}
-
-                    <div class="space-y-2 p-5 sm:p-6">
-                      <div class="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                        <span class="truncate">{cert.issuer}</span>
-                        <span class="shrink-0 rounded-md border border-border bg-background/70 px-2 py-0.5 text-[10px]">
-                          {cert.issue_date}
-                        </span>
-                      </div>
-                      <h2 class="text-base font-semibold leading-snug tracking-tight text-foreground transition-colors group-hover:text-accent">
-                        {title}
-                      </h2>
-                      {cert.credential_id ? (
-                        <p class="truncate font-mono text-[11px] text-muted-foreground" title={cert.credential_id}>
-                          ID: {cert.credential_id}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {cert.credential_url || (cert.file_url && isPdf) ? (
-                    <div class="flex flex-wrap items-center gap-3 border-t border-border/80 px-5 py-3.5 font-mono text-xs sm:px-6">
-                      {cert.credential_url ? (
-                        <a
-                          href={cert.credential_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-accent"
-                        >
-                          <span>{isId ? "Verifikasi" : "Verify"}</span>
-                          <span>↗</span>
-                        </a>
-                      ) : null}
-                      {cert.file_url && isPdf ? (
-                        <a
-                          href={cert.file_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                          <span>PDF</span>
-                          <span>↗</span>
-                        </a>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </article>
-              );
-            })}
-          </div>
-
-          <script is:inline>
-            (function () {
-              document.querySelectorAll('[data-scroll-target="page-cert-track"]').forEach(function (btn) {
-                btn.addEventListener("click", function () {
-                  var track = document.getElementById("page-cert-track");
-                  if (!track) return;
-                  var dir = Number(btn.getAttribute("data-scroll-dir") || "1");
-                  var step = Math.max(300, Math.round(track.clientWidth * 0.75));
-                  track.scrollBy({ left: dir * step, behavior: "smooth" });
-                });
-              });
-            })();
-          </script>
+        <div data-reveal>
+          <CertificateStack
+            certificates={certificates}
+            locale={locale}
+            stackId="page-cert-stack"
+          />
         </div>
       )
     }
