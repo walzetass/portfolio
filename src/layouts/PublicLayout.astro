@@ -165,7 +165,7 @@ const waHref = waNumber
 
             <nav
               aria-label="Primary navigation"
-              class="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1"
+              class="hidden min-w-0 items-center gap-0.5 xl:flex xl:gap-1"
             >
               {
                 links.map((link) => {
@@ -176,7 +176,7 @@ const waHref = waNumber
                       data-nav-href={link.href}
                       data-active={active ? "true" : "false"}
                       aria-current={active ? "page" : undefined}
-                      class="nav-link group inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground dark:hover:bg-white/[0.06] xl:px-2.5"
+                      class="nav-link group inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground dark:hover:bg-white/[0.06]"
                     >
                       <Icon
                         name={link.icon}
@@ -190,7 +190,7 @@ const waHref = waNumber
             </nav>
 
             <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <span aria-hidden="true" class="mr-0.5 hidden h-4 w-px bg-border/80 lg:block"></span>
+              <span aria-hidden="true" class="mr-0.5 hidden h-4 w-px bg-border/80 xl:block"></span>
 
               <button
                 id="lang-toggle-btn"
@@ -226,7 +226,7 @@ const waHref = waNumber
                 aria-label={locale === "id" ? "Buka menu navigasi" : "Toggle navigation menu"}
                 aria-expanded="false"
                 aria-controls="mobile-menu"
-                class="topbar-tooltip inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border/80 bg-background/60 text-foreground transition-colors duration-150 hover:border-foreground/20 hover:bg-foreground/[0.05] lg:hidden dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15 dark:hover:bg-white/[0.07]"
+                class="topbar-tooltip inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border/80 bg-background/60 text-foreground transition-colors duration-150 hover:border-foreground/20 hover:bg-foreground/[0.05] xl:hidden dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15 dark:hover:bg-white/[0.07]"
               >
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
                   <line class="hamburger-line hamburger-top" x1="4" x2="20" y1="7" y2="7"></line>
@@ -243,10 +243,10 @@ const waHref = waNumber
           data-open="false"
           aria-hidden="true"
           aria-label="Mobile navigation"
-          class="mx-auto mt-2 w-full lg:hidden"
+          class="mx-auto mt-2 w-full xl:hidden"
         >
           <div class="overflow-hidden rounded-2xl border border-black/[0.08] bg-surface/95 shadow-[0_12px_32px_rgba(0,0,0,0.12)] backdrop-blur-md dark:border-white/[0.08] dark:bg-surface/95 dark:shadow-[0_16px_40px_rgba(0,0,0,0.45)]">
-            <ul class="grid gap-1 p-2.5 sm:grid-cols-2">
+            <ul class="grid gap-1 p-2.5 sm:grid-cols-2 md:grid-cols-3">
               {
                 links.map((link) => {
                   const active = isActive(link.href);
@@ -415,7 +415,7 @@ const waHref = waNumber
             }
           });
           window.addEventListener("resize", function () {
-            if (window.innerWidth >= 1024 && mobileMenu.getAttribute("data-open") === "true") {
+            if (window.innerWidth >= 1280 && mobileMenu.getAttribute("data-open") === "true") {
               setMobileMenuOpen(false);
             }
           });

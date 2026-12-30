@@ -33,6 +33,9 @@ const [settings, socialLinks, games, technologies] = await Promise.all([
 
 const genres = Array.from(new Set(games.map((g) => g.genre).filter(Boolean)));
 const genreOptions = genres.length > 0 ? genres : ["arcade", "puzzle", "platformer", "strategy"];
+const hasActiveFilter = Boolean(
+  search.trim() || genre !== "all" || technology !== "all" || status !== "all"
+);
 ---
 
 <PublicLayout title={t.title} settings={settings} socialLinks={socialLinks} locale={locale}>
@@ -44,7 +47,7 @@ const genreOptions = genres.length > 0 ? genres : ["arcade", "puzzle", "platform
       ]}
     />
 
-    <header class="rounded-lg border border-border bg-surface p-6 sm:p-8">
+    <header class="rounded-xl border border-border bg-surface p-6 sm:p-8">
       <div class="font-mono text-xs uppercase tracking-widest text-muted-foreground">
         INTERACTIVE LAB
       </div>
@@ -54,33 +57,56 @@ const genreOptions = genres.length > 0 ? genres : ["arcade", "puzzle", "platform
       <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t.subtitle}</p>
     </header>
 
-    <form method="GET" class="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-      <input
-        type="search"
-        name="search"
-        value={search}
-        placeholder={t.searchPlaceholder}
-        class="h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground"
-      />
-      <select name="genre" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
-        <option value="all">{locale === "id" ? "Semua genre" : "All genres"}</option>
-        {genreOptions.map((g) => (
-          <option value={g} selected={genre === g}>{g}</option>
-        ))}
-      </select>
-      <select name="technology" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
-        <option value="all">{locale === "id" ? "Semua teknologi" : "All technologies"}</option>
-        {technologies.map((tech) => (
-          <option value={tech.slug} selected={technology === tech.slug}>{tech.name}</option>
-        ))}
-      </select>
-      <select name="status" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
-        <option value="all">{locale === "id" ? "Semua status" : "All statuses"}</option>
-        <option value="playable" selected={status === "playable"}>Playable</option>
-        <option value="released" selected={status === "released"}>Released</option>
-        <option value="prototype" selected={status === "prototype"}>Prototype</option>
-        <option value="in_development" selected={status === "in_development"}>In Development</option>
-      </select>
+    <form method="GET" class="space-y-3 rounded-xl border border-border bg-surface p-4">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <input
+          type="search"
+          name="search"
+          value={search}
+          placeholder={t.searchPlaceholder}
+          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        />
+        <select name="genre" onchange="this.form.submit()" class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <option value="all">{locale === "id" ? "Semua genre" : "All genres"}</option>
+          {genreOptions.map((g) => (
+            <option value={g} selected={genre === g}>{g}</option>
+          ))}
+        </select>
+        <select name="technology" onchange="this.form.submit()" class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <option value="all">{locale === "id" ? "Semua teknologi" : "All technologies"}</option>
+          {technologies.map((tech) => (
+            <option value={tech.slug} selected={technology === tech.slug}>{tech.name}</option>
+          ))}
+        </select>
+        <select name="status" onchange="this.form.submit()" class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <option value="all">{locale === "id" ? "Semua status" : "All statuses"}</option>
+          <option value="playable" selected={status === "playable"}>Playable</option>
+          <option value="released" selected={status === "released"}>Released</option>
+          <option value="prototype" selected={status === "prototype"}>Prototype</option>
+          <option value="in_development" selected={status === "in_development"}>In Development</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+        <span class="font-mono text-xs text-muted-foreground">
+          {games.length} {locale === "id" ? "game ditemukan" : "games found"}
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            type="submit"
+            class="inline-flex h-8 cursor-pointer items-center rounded-md border border-border bg-background px-3 font-mono text-xs font-medium text-foreground transition-colors hover:border-accent/60 hover:text-accent"
+          >
+            {locale === "id" ? "Cari" : "Search"}
+          </button>
+          {hasActiveFilter ? (
+            <a
+              href="/games"
+              class="inline-flex h-8 items-center rounded-md border border-border/80 bg-background/60 px-3 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Reset
+            </a>
+          ) : null}
+        </div>
+      </div>
     </form>
 
     {

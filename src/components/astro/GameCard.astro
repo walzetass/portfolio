@@ -10,37 +10,51 @@ interface Props {
 const { game, locale } = Astro.props;
 const title = getLocalizedField(game, "title", locale);
 const description = getLocalizedField(game, "description", locale);
+const isPlayable = game.game_status === "playable" || game.game_status === "released";
 ---
 
-<article class="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-foreground/40">
-  <a href={`/games/${game.slug}`} class="block overflow-hidden border-b border-border bg-background">
+<article class="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_10px_28px_rgba(0,0,0,0.32)]">
+  <a
+    href={`/games/${game.slug}`}
+    class="relative block aspect-[16/10] w-full overflow-hidden border-b border-border bg-background"
+  >
     {
       game.cover_url ? (
-        <img
-          src={game.cover_url}
-          alt={title}
-          loading="lazy"
-          class="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-        />
+        <div data-parallax="10" class="h-full w-full scale-[1.06]">
+          <img
+            src={game.cover_url}
+            alt={title}
+            loading="lazy"
+            decoding="async"
+            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </div>
       ) : (
-        <div class="flex aspect-[16/10] w-full items-center justify-center bg-background font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        <div class="flex h-full w-full items-center justify-center bg-background font-mono text-xs uppercase tracking-widest text-muted-foreground">
           {game.genre}
         </div>
       )
     }
+    {game.embed_enabled ? (
+      <span class="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-background/85 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-foreground backdrop-blur-sm">
+        <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+        <span>{locale === "id" ? "Bisa Dimainkan" : "Playable"}</span>
+      </span>
+    ) : null}
   </a>
 
-  <div class="flex flex-1 flex-col justify-between p-5">
+  <div class="flex flex-1 flex-col justify-between p-5 sm:p-6">
     <div class="space-y-3">
       <div class="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-        <span>{game.genre}</span>
-        <span class="rounded border border-border px-1.5 py-0.5">
-          {game.game_status.replace("_", " ")}
+        <span class="truncate">{game.genre}</span>
+        <span class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-background/70 px-2 py-0.5 text-[10px]">
+          {isPlayable ? <span class="h-1.5 w-1.5 rounded-full bg-accent"></span> : null}
+          <span>{game.game_status.replace(/_/g, " ")}</span>
         </span>
       </div>
 
       <a href={`/games/${game.slug}`} class="block">
-        <h3 class="text-lg font-semibold tracking-tight text-foreground group-hover:underline group-hover:decoration-accent group-hover:underline-offset-4">
+        <h3 class="text-lg font-semibold tracking-tight text-foreground transition-colors group-hover:text-accent">
           {title}
         </h3>
       </a>
@@ -55,17 +69,25 @@ const description = getLocalizedField(game, "description", locale);
         game.technologies && game.technologies.length > 0 ? (
           <div class="flex flex-wrap gap-1.5">
             {game.technologies.slice(0, 4).map((tech) => (
-              <span class="inline-flex items-center rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
+              <span class="inline-flex items-center rounded-md border border-border/80 bg-background/80 px-2 py-0.5 font-mono text-[11px] font-medium text-foreground/90">
                 {tech.name}
               </span>
             ))}
+            {game.technologies.length > 4 ? (
+              <span class="inline-flex items-center rounded-md border border-border/60 bg-background/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                +{game.technologies.length - 4}
+              </span>
+            ) : null}
           </div>
         ) : null
       }
 
-      <div class="flex items-center justify-between border-t border-border pt-3">
-        <a href={`/games/${game.slug}`} class="font-mono text-xs font-medium text-foreground">
-          {game.embed_enabled ? "Play / Details ▶" : "Details ↗"}
+      <div class="flex items-center justify-between border-t border-border/80 pt-3.5">
+        <a
+          href={`/games/${game.slug}`}
+          class="inline-flex items-center gap-1 font-mono text-xs font-medium text-foreground transition-colors hover:text-accent"
+        >
+          <span>{game.embed_enabled ? (locale === "id" ? "Mainkan / Detail ▶" : "Play / Details ▶") : (locale === "id" ? "Detail ↗" : "Details ↗")}</span>
         </a>
         {
           game.external_play_url ? (
@@ -73,7 +95,7 @@ const description = getLocalizedField(game, "description", locale);
               href={game.external_play_url}
               target="_blank"
               rel="noopener noreferrer"
-              class="font-mono text-xs text-muted-foreground hover:text-foreground"
+              class="font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
               External ↗
             </a>

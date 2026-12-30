@@ -40,6 +40,9 @@ const categories = Array.from(
   new Set(result.projects.map((p) => p.category).filter(Boolean))
 );
 const categoryOptions = categories.length > 0 ? categories : ["web", "mobile", "ai", "tools"];
+const hasActiveFilter = Boolean(
+  search.trim() || category !== "all" || technology !== "all" || status !== "all"
+);
 
 const pageUrl = (p: number) => {
   const sp = new URLSearchParams(Astro.url.searchParams);
@@ -67,32 +70,55 @@ const pageUrl = (p: number) => {
       <p class="max-w-2xl text-sm text-muted-foreground">{t.subtitle}</p>
     </header>
 
-    <form method="GET" class="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-      <input
-        type="search"
-        name="search"
-        value={search}
-        placeholder={t.searchPlaceholder}
-        class="h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground"
-      />
-      <select name="category" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
-        <option value="all">{t.allCategories}</option>
-        {categoryOptions.map((c) => (
-          <option value={c} selected={category === c}>{c}</option>
-        ))}
-      </select>
-      <select name="technology" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
-        <option value="all">{t.allTechnologies}</option>
-        {technologies.map((tech) => (
-          <option value={tech.slug} selected={technology === tech.slug}>{tech.name}</option>
-        ))}
-      </select>
-      <select name="status" onchange="this.form.submit()" class="h-10 rounded-md border border-border bg-background px-3 text-sm">
-        <option value="all">{t.allStatuses}</option>
-        <option value="completed" selected={status === "completed"}>Completed</option>
-        <option value="in_progress" selected={status === "in_progress"}>In Progress</option>
-        <option value="maintained" selected={status === "maintained"}>Maintained</option>
-      </select>
+    <form method="GET" class="space-y-3 rounded-xl border border-border bg-surface p-4">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <input
+          type="search"
+          name="search"
+          value={search}
+          placeholder={t.searchPlaceholder}
+          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        />
+        <select name="category" onchange="this.form.submit()" class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <option value="all">{t.allCategories}</option>
+          {categoryOptions.map((c) => (
+            <option value={c} selected={category === c}>{c}</option>
+          ))}
+        </select>
+        <select name="technology" onchange="this.form.submit()" class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <option value="all">{t.allTechnologies}</option>
+          {technologies.map((tech) => (
+            <option value={tech.slug} selected={technology === tech.slug}>{tech.name}</option>
+          ))}
+        </select>
+        <select name="status" onchange="this.form.submit()" class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <option value="all">{t.allStatuses}</option>
+          <option value="completed" selected={status === "completed"}>Completed</option>
+          <option value="in_progress" selected={status === "in_progress"}>In Progress</option>
+          <option value="maintained" selected={status === "maintained"}>Maintained</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+        <span class="font-mono text-xs text-muted-foreground">
+          {result.total} {locale === "id" ? "proyek ditemukan" : "projects found"}
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            type="submit"
+            class="inline-flex h-8 cursor-pointer items-center rounded-md border border-border bg-background px-3 font-mono text-xs font-medium text-foreground transition-colors hover:border-accent/60 hover:text-accent"
+          >
+            {locale === "id" ? "Cari" : "Search"}
+          </button>
+          {hasActiveFilter ? (
+            <a
+              href="/projects"
+              class="inline-flex h-8 items-center rounded-md border border-border/80 bg-background/60 px-3 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Reset
+            </a>
+          ) : null}
+        </div>
+      </div>
     </form>
 
     {
