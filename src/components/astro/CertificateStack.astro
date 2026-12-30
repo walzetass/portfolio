@@ -57,14 +57,14 @@ const total = certificates.length;
     ) : null}
   </div>
 
-  <!-- Cascading Stair-Deck Stage -->
+  <!-- Cascading Stair-Deck Stage (open borderless floating stage) -->
   <div
     data-stack-stage
     tabindex="0"
     role="region"
     aria-roledescription="carousel"
     aria-label={isId ? "Tumpukan sertifikat interaktif" : "Interactive certificate stack"}
-    class="relative h-[390px] w-full overflow-hidden rounded-2xl border border-border/60 bg-surface/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-[440px]"
+    class="relative h-[410px] w-full overflow-x-clip overflow-y-visible focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-[460px]"
     style="perspective: 1200px;"
   >
     {certificates.map((cert, idx) => {
